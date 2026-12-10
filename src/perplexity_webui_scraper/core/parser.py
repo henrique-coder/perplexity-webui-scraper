@@ -192,21 +192,13 @@ def _apply_diff_block(
 def _apply_web_result_block(
     state: SchematizedStreamState,
     web_result_block: dict[str, Any],
-    search_results: list[SearchResultItem],
     raw_data: dict[str, Any],
 ) -> list[SearchResultItem]:
     """Validate and merge incoming web search results into stream state."""
-    if not isinstance(web_result_block.get("web_results"), list):
-        raise ResponseParsingError("Web result block must contain a list.") from None
-
-    updated_results = _extract_web_results(web_result_block)
-
-    if updated_results is not None:
-        search_results = updated_results
-        state.citation_results = _citation_results(updated_results)
-        state.search_results = _merge_search_results(state.search_results, updated_results)[:50]
-
-    _update_activity(state, state.workflow_block, state.search_results or search_results)
+    updated_results = _source_records(web_result_block.get("web_results"))
+    state.citation_results = _citation_results(updated_results)
+    state.search_results = _validated_search_results([*state.search_results, *updated_results])
+    _update_activity(state, state.workflow_block, state.search_results)
 
     if state.activity.get("search_web") is not None:
         event = state.activity["search_web"]
@@ -220,7 +212,7 @@ def _apply_web_result_block(
 
     raw_data["web_result_block"] = _bounded_raw_value(web_result_block)
 
-    return search_results
+    return state.search_results
 
 
 def _apply_schematized_block(
@@ -251,7 +243,7 @@ def _apply_schematized_block(
     web_result_block = block.get("web_result_block")
 
     if isinstance(web_result_block, dict):
-        search_results = _apply_web_result_block(state, web_result_block, search_results, raw_data)
+        search_results = _apply_web_result_block(state, web_result_block, raw_data)
 
     return search_results
 
@@ -476,25 +468,6 @@ def _normalize_public_https_url(url: Any) -> str | None:
     return url.split("#", 1)[0]
 
 
-def _upsert_search_result(
-    results: list[SearchResultItem],
-    seen_urls: set[str],
-    canonical_url: str,
-    item: SearchResultItem,
-) -> None:
-    """Update an existing URL entry in place or append a new bounded entry."""
-    if canonical_url in seen_urls:
-        for index, existing in enumerate(results):
-            if existing.url == canonical_url:
-                results[index] = item
-                break
-
-        return
-
-    seen_urls.add(canonical_url)
-    results.append(item)
-
-
 def _citation_results(search_results: list[SearchResultItem]) -> list[SearchResultItem]:
     """Preserve 1-based source indices for citations without exposing unsafe URLs."""
     return [SearchResultItem(url=_normalize_public_https_url(result.url)) for result in search_results[:50]]
@@ -502,8 +475,7 @@ def _citation_results(search_results: list[SearchResultItem]) -> list[SearchResu
 
 def _validated_search_results(search_results: list[SearchResultItem]) -> list[SearchResultItem]:
     """Return a bounded list of public HTTPS source metadata without private payloads."""
-    results: list[SearchResultItem] = []
-    seen_urls: set[str] = set()
+    results: dict[str, SearchResultItem] = {}
 
     for result in search_results:
         canonical_url = _normalize_public_https_url(result.url)
@@ -513,31 +485,10 @@ def _validated_search_results(search_results: list[SearchResultItem]) -> list[Se
         if canonical_url is None or title is None or snippet is None:
             continue
 
-        _upsert_search_result(
-            results,
-            seen_urls,
-            canonical_url,
-            SearchResultItem(url=canonical_url, title=title, snippet=snippet),
-        )
+        if len(results) < 50 or canonical_url in results:
+            results[canonical_url] = SearchResultItem(url=canonical_url, title=title, snippet=snippet)
 
-        if len(results) == 50:
-            break
-
-    return results
-
-
-def _merge_search_results(
-    current_results: list[SearchResultItem],
-    updated_results: list[SearchResultItem],
-) -> list[SearchResultItem]:
-    """Merge newly observed results into the current conversation's source list."""
-    result_by_url = {result.url: result for result in current_results if result.url}
-
-    for result in updated_results:
-        if result.url:
-            result_by_url[result.url] = result
-
-    return list(result_by_url.values())
+    return list(results.values())
 
 
 def _complete_activity(activity: dict[str, ActivityEvent]) -> dict[str, ActivityEvent]:
@@ -640,12 +591,10 @@ def _process_markdown_block(
         state.answer = format_citations(answer_text, citation_mode, search_results)
 
 
-def _extract_web_results(web_result_block: dict[str, Any]) -> list[SearchResultItem] | None:
-    """Convert schematized web results to the public search-result model."""
-    raw_results = web_result_block.get("web_results")
-
+def _source_records(raw_results: Any) -> list[SearchResultItem]:
+    """Read source metadata before projecting public results and numbered citations."""
     if not isinstance(raw_results, list):
-        return None
+        raise ResponseParsingError("Web results must be a list.") from None
 
     return [
         SearchResultItem(
@@ -653,8 +602,9 @@ def _extract_web_results(web_result_block: dict[str, Any]) -> list[SearchResultI
             snippet=result.get("snippet") if isinstance(result.get("snippet"), str) else None,
             url=result.get("url") if isinstance(result.get("url"), str) else None,
         )
-        for result in raw_results[:50]
         if isinstance(result, dict)
+        else SearchResultItem()
+        for result in raw_results[:50]
     ]
 
 
@@ -1018,18 +968,7 @@ def _extract_state(
     citation_sources = _citation_results(current_results)
 
     if web_results:
-        if not isinstance(web_results, list):
-            raise ResponseParsingError("Web results must be a list.") from None
-
-        raw_results = [
-            SearchResultItem(
-                title=r.get("name") if isinstance(r.get("name"), str) else None,
-                snippet=r.get("snippet") if isinstance(r.get("snippet"), str) else None,
-                url=r.get("url") if isinstance(r.get("url"), str) else None,
-            )
-            for r in web_results[:50]
-            if isinstance(r, dict)
-        ]
+        raw_results = _source_records(web_results)
         updated_results = _validated_search_results(raw_results)
         citation_sources = _citation_results(raw_results)
 

@@ -22,7 +22,7 @@ Frozen Pydantic model representing one cited web source in `Conversation.search_
 
 | Field     | Type                         | Default | Description                                         |
 | --------- | ---------------------------- | ------- | --------------------------------------------------- |
-| `url`     | <code>str &#124; None</code> | `None`  | Canonical `http`/`https` source URL.                |
+| `url`     | <code>str &#124; None</code> | `None`  | Public HTTPS source URL without a fragment.         |
 | `title`   | <code>str &#124; None</code> | `None`  | Source page or document title.                      |
 | `snippet` | <code>str &#124; None</code> | `None`  | Excerpt or summary snippet associated with the URL. |
 

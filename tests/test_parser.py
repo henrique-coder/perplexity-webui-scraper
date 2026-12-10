@@ -1089,3 +1089,39 @@ def test_extract_state_preserves_citation_indices_when_results_are_filtered() ->
     assert [item.url for item in updated] == ["https://second.example/b"]
     assert answer == ("First [1], second [2](https://second.example/b), duplicate [3](https://second.example/b).")
     assert chunks == [answer]
+
+
+def test_schematized_sources_use_public_metadata_without_renumbering_citations() -> None:
+    state = SchematizedStreamState()
+    records = [
+        None,
+        {"name": "Unavailable", "snippet": "First", "url": "http://one.example/"},
+        {"name": "Visible", "snippet": "Second", "url": "https://two.example/#section"},
+    ]
+    answer, _, results, _ = process_sse_data(
+        {
+            "blocks": [
+                {"web_result_block": {"web_results": records}},
+                {"markdown_block": {"chunks": ["Sources [1], [2], and [3]"]}},
+            ],
+            "final": True,
+        },
+        [],
+        "markdown",
+        state,
+    )
+
+    assert results == state.search_results
+    assert [item.url for item in results] == ["https://two.example/"]
+    assert answer == "Sources [1], [2], and [3](https://two.example/)"
+
+
+def test_source_update_at_capacity_keeps_order_and_refreshes_metadata() -> None:
+    state = SchematizedStreamState()
+    sources = [{"name": str(i), "url": f"https://example.com/{i}", "snippet": "summary"} for i in range(50)]
+    updates = [{**sources[0], "url": "https://example.com/extra"}, {**sources[0], "name": "New title"}]
+    for records in (sources, updates):
+        process_sse_data({"blocks": [{"web_result_block": {"web_results": records}}]}, [], "default", state)
+
+    assert [item.url for item in state.search_results] == [item["url"] for item in sources]
+    assert state.search_results[0].title == "New title"
