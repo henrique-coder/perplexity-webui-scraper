@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from asyncio import CancelledError, create_task, shield, to_thread
 from functools import partial
+from logging import getLogger
 from time import time
 from typing import TYPE_CHECKING, Annotated, Any
 from uuid import uuid4
 
 from fastapi import APIRouter, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
-from loguru import logger
 from starlette.concurrency import iterate_in_threadpool
 
 from perplexity_webui_scraper.api.auth import client_pool, resolve_upstream_token
@@ -37,6 +37,7 @@ if TYPE_CHECKING:
 
 
 router = APIRouter()
+logger = getLogger("uvicorn.error")
 
 
 def _common_prefix_length(left: str, right: str) -> int:
@@ -384,7 +385,8 @@ async def _chat_chunk_events(
         logger.warning("Upstream completion stream ended before completion")
         yield _stream_error_event("Upstream stream ended before completion", "upstream_incomplete")
     except Exception as error:
-        logger.error("Unexpected failure while streaming a completion: {}", type(error).__name__)
+        # The traceback may include private upstream content.
+        logger.error("Unexpected failure while streaming a completion: %s", type(error).__name__)  # noqa: TRY400
         yield _stream_error_event("Upstream completion failed", "upstream_error")
 
 

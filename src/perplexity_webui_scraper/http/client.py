@@ -9,6 +9,7 @@ error codes into typed exceptions.
 from __future__ import annotations
 
 from contextlib import suppress
+from logging import getLogger
 from math import isfinite
 from threading import RLock, local
 from time import monotonic
@@ -42,7 +43,6 @@ from perplexity_webui_scraper._internal.exceptions import (
 )
 from perplexity_webui_scraper._internal.logging import (
     _sanitized_error,
-    get_logger,
     log_request,
     log_response,
     log_retry,
@@ -61,7 +61,7 @@ if TYPE_CHECKING:
     from curl_cffi.requests.session import HttpMethod
 
 
-logger = get_logger(__name__)
+logger = getLogger(__name__)
 
 
 class HTTPClient:
@@ -163,7 +163,7 @@ class HTTPClient:
         self._session = self._create_session(impersonate)
         self._session_lock = RLock()
         self._request_metadata = local()
-        logger.debug("HTTPClient initialized | impersonate={}", impersonate)
+        logger.debug("HTTPClient initialized | impersonate=%s", impersonate)
 
     # ------------------------------------------------------------------
     # Session management
@@ -216,7 +216,7 @@ class HTTPClient:
         if not self._rotate_fingerprint:
             return
 
-        logger.debug("Recreating HTTP session | impersonate={}", self._impersonate)
+        logger.debug("Recreating HTTP session | impersonate=%s", self._impersonate)
 
         with self._session_lock:
             with suppress(Exception):

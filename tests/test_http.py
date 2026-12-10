@@ -10,7 +10,6 @@ from warnings import catch_warnings, simplefilter
 from curl_cffi.requests.exceptions import ConnectionError as CurlConnectionError
 from curl_cffi.requests.exceptions import Timeout as CurlTimeout
 from curl_cffi.utils import CurlCffiWarning
-from loguru import logger
 from orjson import dumps, loads
 from pydantic import ValidationError
 from pytest import mark, raises
@@ -25,7 +24,6 @@ from perplexity_webui_scraper._internal.constants import (
     SESSION_TOKEN_JWE_HEADER,
 )
 from perplexity_webui_scraper._internal.exceptions import HTTPError, RateLimitError
-from perplexity_webui_scraper._internal.logging import log_error
 from perplexity_webui_scraper.http.client import HTTPClient
 from perplexity_webui_scraper.http.resilience import RetryConfig, retry_with_backoff
 
@@ -379,19 +377,6 @@ def test_http_client_sanitizes_upstream_http_errors() -> None:
     assert not hasattr(error, "response_body")
     assert error.__cause__ is None
     assert error.__context__ is None
-
-
-def test_http_client_sanitizes_error_logged_by_public_logging_helper() -> None:
-    sensitive_detail = "synthetic-log-marker"
-    output: list[str] = []
-    handler_id = logger.add(output.append, format="{message}", level="ERROR")
-
-    try:
-        log_error(HTTPError(sensitive_detail, status_code=500))
-    finally:
-        logger.remove(handler_id)
-
-    assert sensitive_detail not in "".join(output)
 
 
 def test_http_client_sanitizes_network_error_messages() -> None:

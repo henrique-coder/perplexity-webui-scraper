@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from logging import getLogger
+
 from orjson import loads
 
 from perplexity_webui_scraper._internal.constants import ENDPOINT_AUTH_SESSION, ENDPOINT_USER_SETTINGS
-from perplexity_webui_scraper._internal.logging import configure_logging, get_logger
+from perplexity_webui_scraper._internal.logging import configure_logging
 from perplexity_webui_scraper.auth.cookies import parse_session_credential
 from perplexity_webui_scraper.config.client import ClientConfig
 from perplexity_webui_scraper.config.conversation import ConversationConfig
@@ -14,7 +16,7 @@ from perplexity_webui_scraper.core.conversation import Conversation
 from perplexity_webui_scraper.http.client import HTTPClient
 
 
-logger = get_logger(__name__)
+logger = getLogger(__name__)
 
 
 class Perplexity:
