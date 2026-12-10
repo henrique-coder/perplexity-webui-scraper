@@ -16,12 +16,9 @@ Models with `"unknown"` or `"unavailable"` status require explicit `allow_risky_
 ```python
 from perplexity_webui_scraper import ConversationConfig
 
-# Explicitly test a historical or unverified model
-config = ConversationConfig(model="openai/gpt-5.4", allow_risky_model=True)
-
-# Or target a raw upstream identifier directly
+# Replace the identifier with the one you want to test.
 custom = ConversationConfig(
-    model="custom:gpt57",
+    model="custom:example-model",
     allow_risky_model=True,
     custom_model_mode="copilot",
 )

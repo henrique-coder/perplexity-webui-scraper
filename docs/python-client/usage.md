@@ -20,20 +20,15 @@ print(conversation.answer)
 
 ## Streaming responses
 
-With `stream=True`, each yielded `Response` is a snapshot. Track the accumulated text if the consumer needs incremental output:
+Each snapshot contains the text so far. To update a view, replace its contents with `response.answer` or the joined `response.chunks`. An activity update may repeat the same text, and the service can revise an earlier answer. This example prints each distinct version on a new line:
 
 ```python
-printed = ""
+previous = ""
 for response in conversation.ask("Explain AI", stream=True):
     current = response.answer or "".join(response.chunks)
-    if current.startswith(printed):
-        delta = current[len(printed) :]
-        print(delta, end="", flush=True)
-        printed = current
-    elif current:
-        # The upstream may revise earlier text; redraw the accumulated answer.
-        printed = current
-        print(f"\r{printed}", end="", flush=True)
+    if current and current != previous:
+        print(current)
+        previous = current
 ```
 
 ## Configuration
@@ -68,14 +63,13 @@ The `ask()` method accepts local paths, raw bytes, `(bytes, filename)` tuples, a
 ```python
 from pathlib import Path
 
-from curl_cffi.requests import get
 
 # 1. Local file path (str or Path)
 conversation.ask("Describe this image", files=["photo.jpg"])
 conversation.ask("Summarize this", files=[Path("document.pdf")])
 
 # 2. Raw bytes; filename defaults to "file" and MIME type to "application/octet-stream"
-image_bytes: bytes = get("https://example.com/image.jpg").content
+image_bytes = Path("photo.jpg").read_bytes()
 conversation.ask("What's in this image?", files=[image_bytes])
 
 # 3. Bytes and filename; MIME type is guessed from the extension

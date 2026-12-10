@@ -100,18 +100,7 @@ Before each prompt, the library checks `/api/auth/session` and raises `ModelAcce
 
 ### 3. Streaming
 
-```python
-printed = ""
-for response in conversation.ask("Explain AI", stream=True):
-    current = response.answer or "".join(response.chunks)
-    if current.startswith(printed):
-        delta = current[len(printed) :]
-        print(delta, end="", flush=True)
-        printed = current
-    elif current:
-        printed = current
-        print(f"\r{printed}", end="", flush=True)
-```
+Pass `stream=True` to iterate over snapshots of the current turn. See [Streaming responses](docs/python-client/usage.md#streaming-responses) for a loop that handles repeated and revised text.
 
 ### 4. Choose a model
 
