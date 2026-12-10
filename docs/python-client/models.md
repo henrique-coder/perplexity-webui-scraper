@@ -76,10 +76,10 @@ Frozen metadata entry describing a registered or custom Perplexity model.
 | `openai/gpt-6.2-sol-thinking` | `gpt6_2_sol_thinking` | openai | `true` | pro | `available` | 2026-11-19T21:11:59Z |
 | `openai/gpt-6.2-astra` | `gpt6_2_astra` | openai | `true` | max | `unknown` | — |
 | `openai/gpt-6.2-astra-thinking` | `gpt6_2_astra_thinking` | openai | `true` | max | `unknown` | — |
-| `google/gemini-4-carbon` | `gemini4carbon` | google | `true` | max | `unknown` | — |
-| `google/gemini-4-carbon-thinking` | `gemini4carbonthinking` | google | `true` | max | `unknown` | — |
 | `google/gemini-neon` | `geminineon` | google | `true` | pro | `available` | 2026-11-19T21:12:06Z |
 | `google/gemini-neon-thinking` | `geminineonthinking` | google | `true` | pro | `available` | 2026-11-19T21:12:12Z |
+| `google/gemini-4-hydrogen` | `gemini4hydrogen` | google | `true` | pro | `available` | 2026-11-19T21:13:02Z |
+| `google/gemini-4-hydrogen-thinking` | `gemini4hydrogenthinking` | google | `true` | pro | `available` | 2026-11-19T21:13:08Z |
 | `anthropic/claude-sonnet-5.5` | `claude55sonnet` | anthropic | `true` | pro | `available` | 2026-11-19T21:12:18Z |
 | `anthropic/claude-sonnet-5.5-thinking` | `claude55sonnetthinking` | anthropic | `true` | pro | `available` | 2026-11-19T21:12:25Z |
 | `anthropic/claude-opus-5.5` | `claude55opus` | anthropic | `true` | max | `available` | 2026-10-05T20:16:55.692021Z |
@@ -91,8 +91,8 @@ Frozen metadata entry describing a registered or custom Perplexity model.
 | `x-ai/grok-4.7` | `grok47` | x-ai | `true` | pro | `available` | 2026-11-19T21:12:43Z |
 | `x-ai/grok-4.7-thinking` | `grok47thinking` | x-ai | `true` | pro | `available` | 2026-11-19T21:12:50Z |
 | `nvidia/nemotron-3.5-super-vl-thinking` | `nv_nemotron_3_5_super` | nvidia | `true` | pro | `available` | 2026-11-19T21:12:56Z |
-| `google/gemini-4-hydrogen` | `gemini4hydrogen` | google | `false` | pro | `available` | 2026-11-19T21:13:02Z |
-| `google/gemini-4-hydrogen-thinking` | `gemini4hydrogenthinking` | google | `false` | pro | `available` | 2026-11-19T21:13:08Z |
+| `google/gemini-4-carbon` | `gemini4carbon` | google | `false` | max | `unknown` | — |
+| `google/gemini-4-carbon-thinking` | `gemini4carbonthinking` | google | `false` | max | `unknown` | — |
 | `openai/gpt-6.1-sol` | `gpt6_1_sol` | openai | `false` | pro | `available` | 2026-11-19T21:13:15Z |
 | `openai/gpt-6.1-sol-thinking` | `gpt6_1_sol_thinking` | openai | `false` | pro | `available` | 2026-11-19T21:13:21Z |
 | `openai/gpt-6-astra` | `gpt6_astra` | openai | `false` | max | `available` | 2026-10-05T20:16:31.992994Z |

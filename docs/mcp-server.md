@@ -92,10 +92,10 @@ Tools for models with `available` status can be called without acknowledgement. 
 | `pplx_gpt62_sol_think` | `openai/gpt-6.2-sol-thinking` | GPT-6.2 Sol Thinking | `true` | pro | `available` | 2026-11-19T21:11:59Z |
 | `pplx_gpt62_astra` | `openai/gpt-6.2-astra` | GPT-6.2 Astra | `true` | max | `unknown` | — |
 | `pplx_gpt62_astra_think` | `openai/gpt-6.2-astra-thinking` | GPT-6.2 Astra Thinking | `true` | max | `unknown` | — |
-| `pplx_gemini4_carbon` | `google/gemini-4-carbon` | Gemini 4 Carbon | `true` | max | `unknown` | — |
-| `pplx_gemini4_carbon_think` | `google/gemini-4-carbon-thinking` | Gemini 4 Carbon Thinking | `true` | max | `unknown` | — |
 | `pplx_gemini_neon` | `google/gemini-neon` | Gemini Neon | `true` | pro | `available` | 2026-11-19T21:12:06Z |
 | `pplx_gemini_neon_think` | `google/gemini-neon-thinking` | Gemini Neon Thinking | `true` | pro | `available` | 2026-11-19T21:12:12Z |
+| `pplx_gemini4_hydrogen` | `google/gemini-4-hydrogen` | Gemini 4 Hydrogen | `true` | pro | `available` | 2026-11-19T21:13:02Z |
+| `pplx_gemini4_hydrogen_think` | `google/gemini-4-hydrogen-thinking` | Gemini 4 Hydrogen Thinking | `true` | pro | `available` | 2026-11-19T21:13:08Z |
 | `pplx_claude_sonnet55` | `anthropic/claude-sonnet-5.5` | Claude Sonnet 5.5 | `true` | pro | `available` | 2026-11-19T21:12:18Z |
 | `pplx_claude_sonnet55_think` | `anthropic/claude-sonnet-5.5-thinking` | Claude Sonnet 5.5 Thinking | `true` | pro | `available` | 2026-11-19T21:12:25Z |
 | `pplx_claude_opus55` | `anthropic/claude-opus-5.5` | Claude Opus 5.5 | `true` | max | `available` | 2026-10-05T20:16:55.692021Z |
@@ -107,8 +107,8 @@ Tools for models with `available` status can be called without acknowledgement. 
 | `pplx_grok47` | `x-ai/grok-4.7` | Grok 4.7 | `true` | pro | `available` | 2026-11-19T21:12:43Z |
 | `pplx_grok47_think` | `x-ai/grok-4.7-thinking` | Grok 4.7 Thinking | `true` | pro | `available` | 2026-11-19T21:12:50Z |
 | `pplx_nemotron35_super_vl_think` | `nvidia/nemotron-3.5-super-vl-thinking` | Nemotron 3.5 Super VL Thinking | `true` | pro | `available` | 2026-11-19T21:12:56Z |
-| `pplx_gemini4_hydrogen` | `google/gemini-4-hydrogen` | Gemini 4 Hydrogen | `false` | pro | `available` | 2026-11-19T21:13:02Z |
-| `pplx_gemini4_hydrogen_think` | `google/gemini-4-hydrogen-thinking` | Gemini 4 Hydrogen Thinking | `false` | pro | `available` | 2026-11-19T21:13:08Z |
+| `pplx_gemini4_carbon` | `google/gemini-4-carbon` | Gemini 4 Carbon | `false` | max | `unknown` | — |
+| `pplx_gemini4_carbon_think` | `google/gemini-4-carbon-thinking` | Gemini 4 Carbon Thinking | `false` | max | `unknown` | — |
 | `pplx_gpt61_sol` | `openai/gpt-6.1-sol` | GPT-6.1 Sol | `false` | pro | `available` | 2026-11-19T21:13:15Z |
 | `pplx_gpt61_sol_think` | `openai/gpt-6.1-sol-thinking` | GPT-6.1 Sol Thinking | `false` | pro | `available` | 2026-11-19T21:13:21Z |
 | `pplx_gpt6_astra` | `openai/gpt-6-astra` | GPT-6 Astra | `false` | max | `available` | 2026-10-05T20:16:31.992994Z |
