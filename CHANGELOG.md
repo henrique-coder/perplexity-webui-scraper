@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0).
 
+## [2.1.0] - Unreleased
+
+### Removed
+
+- **Breaking Python imports:** Removed `config.values` and the root exports `CitationMode`, `LogLevel`, `ResearchInteraction`, `SearchFocus`, `SourceFocus`, and `TimeRange`. Remove these imports and pass strings such as `citation_mode="markdown"` or `logging_level="info"`. Accepted values and validation are unchanged.
+- Removed the `perplexity_webui_scraper.http.fingerprint` re-export. Pass a profile string to `ClientConfig.impersonate`; no browser type import is required.
+
+### Changed
+
+- Client logging uses Python's `logging` module. Configure it with `ClientConfig.logging_level` and `log_file`. The most recently constructed client sets logging for the package; it no longer removes application Loguru sinks.
+- `token convert` and `token deconvert` accept either credential format. Their prompts mask credentials. Email verification and TOTP prompts show what you type.
+
+### Fixed
+
+- Chat streaming sends a revised snapshot once, then continues from the revised text. Search results from both stream formats now use the same public source filter without renumbering citations.
+- Model discovery keeps the client open until its account lookup finishes, including after request cancellation. Chat body-limit failures return the same `error` envelope as other request failures.
+- Catalog sync refuses to overwrite invalid or unreadable local history, or to write a candidate with duplicate model IDs or tool names. Restore the catalog before retrying.
+
 ## [2.0.0] - 2026-11-20
 
 ### Added
