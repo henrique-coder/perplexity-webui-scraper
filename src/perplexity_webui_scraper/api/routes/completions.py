@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from asyncio import CancelledError, create_task, shield, to_thread
 from functools import partial
 from logging import getLogger
 from time import time
@@ -15,7 +14,7 @@ from starlette.concurrency import iterate_in_threadpool
 
 from perplexity_webui_scraper.api.auth import client_pool, resolve_upstream_token
 from perplexity_webui_scraper.api.conversation_cache import ConversationCache, _CachedConversation
-from perplexity_webui_scraper.api.helpers import build_conversation_config, build_query_and_files
+from perplexity_webui_scraper.api.helpers import _run_sync_safely, build_conversation_config, build_query_and_files
 from perplexity_webui_scraper.api.schemas.request import ChatCompletionRequest
 from perplexity_webui_scraper.api.schemas.response import (
     ChatCompletionChunk,
@@ -38,19 +37,6 @@ if TYPE_CHECKING:
 
 router = APIRouter()
 logger = getLogger("uvicorn.error")
-
-
-def _common_prefix_length(left: str, right: str) -> int:
-    """Return the length of the exact shared prefix of two streamed texts."""
-    prefix_length = 0
-
-    for left_char, right_char in zip(left, right, strict=False):
-        if left_char != right_char:
-            break
-
-        prefix_length += 1
-
-    return prefix_length
 
 
 class _LockReleasingStreamingResponse(StreamingResponse):
@@ -86,19 +72,6 @@ _conversation_cache = ConversationCache(
     on_acquire=_client_pool.acquire,
     on_release=_client_pool.release,
 )
-
-
-async def _run_sync_safely(function: Any) -> Any:
-    """Run blocking work in a thread and wait for it to finish on cancellation."""
-    task = create_task(to_thread(function))
-
-    try:
-        return await shield(task)
-    except CancelledError:
-        try:
-            await task
-        finally:
-            raise
 
 
 @router.post("/v1/chat/completions", response_model=None)
@@ -329,18 +302,6 @@ async def _stream_response(
         token: Session token for cache keying.
         owner_client: Pooled client instance owning ``conversation``.
     """
-    async for event in _stream_response_events(conversation, model_id, token, owner_client=owner_client):
-        yield event
-
-
-async def _stream_response_events(
-    conversation: Conversation,
-    model_id: str,
-    token: str,
-    *,
-    owner_client: Any = None,
-) -> AsyncGenerator[str, None]:
-    """Generate SSE events for one active conversation stream."""
     completion_id = f"chatcmpl-{uuid4().hex}"
     created = int(time())
     yield ChatCompletionChunk(
@@ -401,15 +362,13 @@ def _snapshot_text(response: Any) -> str:
 
 def _snapshot_delta(previous: str, current: str) -> tuple[str, str]:
     """Calculate the new delta and updated accumulated stream text."""
-    if not current:
+    if current.startswith(previous):
+        return current[len(previous) :], current
+    if previous.startswith(current):
         return "", previous
-    common_length = _common_prefix_length(previous, current)
-    if common_length == len(previous):
-        delta = current[common_length:]
-        return delta, previous + delta
-    if common_length == len(current):
-        return "", previous
-    return current, previous + current
+
+    # SSE cannot retract text. Emit the revision once and resume from that snapshot.
+    return current, current
 
 
 def _chat_delta_event(completion_id: str, created: int, model_id: str, delta: str) -> str:

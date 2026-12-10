@@ -74,9 +74,13 @@ Checks the authenticated account's Perplexity tier (cached in memory per credent
 
 **Request body:** Requires `model` and `messages`. Each message has a `role` (`system`, `developer`, `user`, or `assistant`) and `content` (text or supported text/image parts). Optional fields include `stream` and `perplexity`. Unsupported OpenAI fields (such as `tools` or `tool_choice`) may be ignored; this is a partial compatibility layer.
 
-When initializing a new thread, the server prepends a master `[System]` instruction clarifying that `/v1/chat/completions` is strictly a read-only Perplexity WebUI mirror for direct Q&A and research, preventing agent harnesses from attempting autonomous tool execution.
+Read the final answer from `choices[0].message.content`. Token counts are zero. The server adds a read-only Q&A instruction to new threads. It does not return tool calls or internal reasoning.
 
-Non-streaming responses return assistant text in `choices[0].message.content`. Token counts are reported as zero. Follow-up requests can continue a cached thread by setting `perplexity.thread_uuid` to the previous response's thread UUID. Streaming responses emit standard `data:` SSE chunks ending with `data: [DONE]` and safe `event: error` frames on upstream failure. Upstream and unexpected request failures return OpenAI-style error objects (`401` upstream auth, `429` rate limit, `502` upstream error, `500` internal error) without leaking upstream details. No hidden reasoning or client-executable tool calls are exposed.
+To continue a thread, send the same credential and model with `perplexity.thread_uuid` from the previous response. Only the last user message and its images are sent. The thread keeps its original conversation settings. Omit `thread_uuid` to change those settings or start over after a `404` (expired thread or server restart).
+
+With `stream: true`, read `data:` frames until `data: [DONE]`. If the upstream revises text, the replacement is emitted once: Chat Completions cannot retract text a client has already displayed. Use non-streaming requests when you need the exact final text. An `event: error` frame signals an incomplete answer, even if `[DONE]` follows.
+
+For HTTP failures, read `error.message` and `error.code`. Reduce the body for `413`, check the message schema for `422`, replace an expired credential for `401`, and back off for `429`. A `502` means the upstream request failed; `500` indicates a server error.
 
 ### OpenAI Python SDK and `curl`
 

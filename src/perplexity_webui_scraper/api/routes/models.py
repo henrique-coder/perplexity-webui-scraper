@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from asyncio import to_thread
 from logging import getLogger
 from typing import TYPE_CHECKING, Annotated
 
@@ -12,6 +11,7 @@ from orjson import dumps
 
 from perplexity_webui_scraper._internal.exceptions import AuthenticationError, PerplexityError, RateLimitError
 from perplexity_webui_scraper.api.auth import account_tier_cache, client_pool, resolve_upstream_token
+from perplexity_webui_scraper.api.helpers import _run_sync_safely
 from perplexity_webui_scraper.api.schemas.models import ModelCatalogMetadata, ModelList, ModelObject
 from perplexity_webui_scraper.models.registry import MODELS
 
@@ -33,9 +33,10 @@ async def _resolve_account_tier(token: str) -> AccountTier:
         return cached_tier
 
     client = client_pool.get_or_create(token)
+    client_pool.acquire(client)
 
     try:
-        profile = await to_thread(client.get_account_profile)
+        profile = await _run_sync_safely(client.get_account_profile)
     except AuthenticationError:
         _logger.warning("Rejected API request (401): upstream Perplexity rejected session credential")
         raise HTTPException(
@@ -52,6 +53,8 @@ async def _resolve_account_tier(token: str) -> AccountTier:
             status_code=502,
             detail="Unable to verify account tier with Perplexity.",
         ) from None
+    finally:
+        client_pool.release(client)
 
     tier = profile.account_tier
     account_tier_cache.set(token, tier)

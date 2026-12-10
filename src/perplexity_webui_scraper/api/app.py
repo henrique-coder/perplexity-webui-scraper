@@ -54,12 +54,12 @@ class _RequestBodyLimitMiddleware:
         if content_length is not None:
             try:
                 if int(content_length) > _MAX_REQUEST_BODY_BYTES:
-                    response = _json_response({"detail": "Request body exceeds 10 MiB limit"}, status_code=413)
+                    response = _error_response("Request body exceeds 10 MiB limit", "413", 413)
                     await response(scope, receive, send)
 
                     return
             except ValueError:
-                response = _json_response({"detail": "Invalid Content-Length header"}, status_code=400)
+                response = _error_response("Invalid Content-Length header", "400", 400)
                 await response(scope, receive, send)
 
                 return
@@ -75,7 +75,7 @@ class _RequestBodyLimitMiddleware:
             chunk = message.get("body", b"")
 
             if len(body) + len(chunk) > _MAX_REQUEST_BODY_BYTES:
-                response = _json_response({"detail": "Request body exceeds 10 MiB limit"}, status_code=413)
+                response = _error_response("Request body exceeds 10 MiB limit", "413", 413)
                 await response(scope, receive, send)
 
                 return

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from asyncio import CancelledError, create_task, shield, to_thread
+from typing import TYPE_CHECKING, Any
 
 from perplexity_webui_scraper.config.conversation import ConversationConfig
 
@@ -44,6 +45,26 @@ _JSON_SYSTEM_PROMPT = (
     "Respond ONLY with valid JSON. Do not include any prose, explanation, or markdown fences outside the JSON object.\n"
     "</output_format>"
 )
+
+
+async def _run_sync_safely(function: Any) -> Any:
+    """Keep blocking work alive until it finishes, even after repeated cancellation."""
+    task = create_task(to_thread(function))
+
+    try:
+        return await shield(task)
+    except CancelledError:
+        while not task.done():
+            try:
+                await shield(task)
+            except CancelledError:
+                continue
+            except BaseException:
+                break
+
+        if not task.cancelled():
+            task.exception()
+        raise
 
 
 def build_query_and_files(request: ChatCompletionRequest) -> tuple[str, list[FileInput]]:
