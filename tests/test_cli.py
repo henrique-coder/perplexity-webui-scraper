@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from io import StringIO
+from os import environ
 from pathlib import Path
 from subprocess import run
+from sys import executable, platform
 from typing import Any
 from unittest.mock import Mock, patch
 
-from pytest import raises
+from pytest import TempPathFactory, fixture, raises
 from rich.console import Console
 from typer.testing import CliRunner
 
@@ -44,22 +46,28 @@ def test_help_aliases_work_for_root_and_all_subcommands() -> None:
             assert "Usage:" in result.output
 
 
-def test_base_only_install_runs_root_help_without_feature_dependencies() -> None:
-    help_result = run(_base_only_command("--help"), capture_output=True, check=False, text=True)
+@fixture(scope="module")
+def base_bin(tmp_path_factory: TempPathFactory) -> Path:
+    environment = tmp_path_factory.mktemp("base") / "venv"
+    run(
+        ["uv", "sync", "--frozen", "--no-dev", "--no-editable", "--python", executable],
+        cwd=Path(__file__).resolve().parents[1],
+        env={**environ, "UV_PROJECT_ENVIRONMENT": str(environment)},
+        check=True,
+    )
+    return environment / ("Scripts" if platform == "win32" else "bin")
+
+
+def test_base_only_install_runs_root_help_without_feature_dependencies(base_bin: Path) -> None:
+    help_result = run([base_bin / "perplexity-webui-scraper", "--help"], capture_output=True, check=False, text=True)
     assert help_result.returncode == 0, help_result.stderr
     assert "token" in help_result.stdout
     assert "api" in help_result.stdout
     assert "mcp" in help_result.stdout
     dependency_result = run(
         [
-            "uv",
-            "run",
-            "--isolated",
-            "--no-project",
-            "--with",
-            f"perplexity-webui-scraper @ file://{Path.cwd()}",
-            "--",
-            "python",
+            base_bin / "python",
+            "-I",
             "-c",
             (
                 "from importlib.util import find_spec; "
@@ -74,24 +82,10 @@ def test_base_only_install_runs_root_help_without_feature_dependencies() -> None
     assert "None None None" in dependency_result.stdout
 
 
-def test_base_only_feature_command_explains_extra() -> None:
-    result = run(_base_only_command("token"), capture_output=True, check=False, text=True)
+def test_base_only_feature_command_explains_extra(base_bin: Path) -> None:
+    result = run([base_bin / "perplexity-webui-scraper", "token"], capture_output=True, check=False, text=True)
     assert result.returncode == 1
     assert "perplexity-webui-scraper[token]" in result.stderr
-
-
-def _base_only_command(*arguments: str) -> list[str]:
-    return [
-        "uv",
-        "run",
-        "--isolated",
-        "--no-project",
-        "--with",
-        f"perplexity-webui-scraper @ file://{Path.cwd()}",
-        "--",
-        "perplexity-webui-scraper",
-        *arguments,
-    ]
 
 
 def test_unavailable_extra_reports_install_command() -> None:

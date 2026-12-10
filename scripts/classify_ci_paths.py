@@ -14,12 +14,13 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
 
-CHECKS = ("python", "documentation", "frontend", "workflows", "containers", "metadata")
+CHECKS = ("python", "documentation", "frontend", "workflows", "containers", "distribution", "metadata")
 PYTHON_PATHS = ("src/", "tests/", ".python-version", "pyproject.toml", "uv.lock", "Justfile", "scripts/")
 DOCUMENTATION_PATHS = ("docs/", "README.md", "zensical.toml", ".readthedocs.yaml")
 FRONTEND_PATHS = ("package.json", "pnpm-lock.yaml", ".prettier", ".taplo")
 WORKFLOW_PATHS = (".github/workflows/", ".github/actions/")
 CONTAINER_PATHS = ("Containerfile", "Containerfile.mcp", ".dockerignore")
+DISTRIBUTION_PATHS = ("README.md", "LICENSE")
 
 
 def _matches(path: str, prefixes: tuple[str, ...]) -> bool:
@@ -36,6 +37,7 @@ def classify_paths(paths: Iterable[str]) -> dict[str, bool]:
         "frontend": any(_matches(path, FRONTEND_PATHS) for path in changed),
         "workflows": any(_matches(path, WORKFLOW_PATHS) for path in changed),
         "containers": any(_matches(path, CONTAINER_PATHS) for path in changed),
+        "distribution": any(_matches(path, DISTRIBUTION_PATHS) for path in changed),
     }
     result["metadata"] = bool(changed) and not any(result.values())
 
@@ -45,12 +47,12 @@ def classify_paths(paths: Iterable[str]) -> dict[str, bool]:
 def _changed_paths(base: str, head: str, *, cwd: Path | None = None) -> list[str]:
     """Read added, copied, modified, renamed, and deleted paths from the Git diff."""
     output = check_output(
-        ["git", "diff", "--name-only", "--diff-filter=ACMRD", base, head],
+        ["git", "diff", "--no-renames", "--name-only", "-z", "--diff-filter=ACMRD", base, head],
         cwd=cwd,
         text=True,
     )
 
-    return output.splitlines()
+    return [path for path in output.split("\0") if path]
 
 
 def _write_outputs(result: dict[str, bool]) -> None:

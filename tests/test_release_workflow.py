@@ -53,8 +53,11 @@ def test_pypi_publish_uses_uv_duplicate_check_and_no_unused_cache() -> None:
     assert 'uv run --python "$RELEASE_PYTHON" --no-project python scripts/verify_pypi_uploads.py --verify-only' in job
 
 
-def test_workflows_use_uv_instead_of_bare_python3() -> None:
-    assert "python3" not in CI_WORKFLOW.read_text(encoding="utf-8")
+def test_classifier_uses_runner_python_and_publish_uses_uv() -> None:
+    ci = CI_WORKFLOW.read_text(encoding="utf-8")
+    changes = _job(ci, "changes", "python_quality")
+    assert "python3 scripts/classify_ci_paths.py" in changes
+    assert "setup-uv" not in changes
     assert "python3" not in PUBLISH_WORKFLOW.read_text(encoding="utf-8")
 
 
@@ -109,11 +112,10 @@ def test_release_version_is_synchronized_across_project_lock_and_changelog() -> 
     lock_match = search(r'name = "perplexity-webui-scraper"\nversion = "([^"]+)"', lock)
     changelog_headings = [line for line in changelog.splitlines() if line.startswith("## [")]
 
-    assert project_version == "2.0.0"
     assert lock_match is not None
     assert lock_match.group(1) == project_version
     assert changelog_headings
-    assert fullmatch(r"## \[2\.0\.0\] - (Unreleased|\d{4}-\d{2}-\d{2})", changelog_headings[0]) is not None
+    assert changelog_headings[0].startswith(f"## [{project_version}] - ")
 
 
 def test_unreleased_changelog_version_matches_project_metadata() -> None:

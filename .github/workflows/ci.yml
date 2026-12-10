@@ -27,12 +27,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      python: ${{ steps.classify.outputs.python }}
-      documentation: ${{ steps.classify.outputs.documentation }}
-      frontend: ${{ steps.classify.outputs.frontend }}
-      workflows: ${{ steps.classify.outputs.workflows }}
-      metadata: ${{ steps.classify.outputs.metadata }}
-      containers: ${{ steps.classify.outputs.containers }}
+      python_quality_required: ${{ steps.classify.outputs.python == 'true' }}
+      documentation_required: ${{ steps.classify.outputs.documentation == 'true' || steps.classify.outputs.python == 'true' }}
+      formatting_required: ${{ steps.classify.outputs.python == 'true' || steps.classify.outputs.documentation == 'true' || steps.classify.outputs.frontend == 'true' || steps.classify.outputs.workflows == 'true' || steps.classify.outputs.metadata == 'true' || steps.classify.outputs.distribution == 'true' }}
+      workflow_lint_required: ${{ steps.classify.outputs.workflows == 'true' }}
+      containers_required: ${{ steps.classify.outputs.containers == 'true' || steps.classify.outputs.python == 'true' || steps.classify.outputs.distribution == 'true' }}
+      tests_required: ${{ steps.classify.outputs.python == 'true' || steps.classify.outputs.workflows == 'true' }}
+      build_required: ${{ steps.classify.outputs.python == 'true' || steps.classify.outputs.distribution == 'true' }}
+      release_policy_required: ${{ github.event_name == 'pull_request' && github.base_ref == 'prod' && github.head_ref == 'dev' && github.event.pull_request.head.repo.full_name == github.repository }}
 
     steps:
       - name: Checkout Code
@@ -40,13 +42,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          version: "latest"
-          python-version: ${{ env.CI_PYTHON }}
-          enable-cache: false
 
       - name: Classify Changed Files
         id: classify
@@ -60,12 +55,12 @@ jobs:
           HEAD_SHA: ${{ github.sha }}
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "$BASE_REF" = "prod" ]; then
-            uv run --python "$CI_PYTHON" --no-project python scripts/classify_ci_paths.py --all
+            python3 scripts/classify_ci_paths.py --all
             exit 0
           fi
 
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            uv run --python "$CI_PYTHON" --no-project python scripts/classify_ci_paths.py "$PR_BASE_SHA" "$PR_HEAD_SHA"
+            python3 scripts/classify_ci_paths.py "$PR_BASE_SHA" "$PR_HEAD_SHA"
             exit 0
           fi
 
@@ -74,12 +69,12 @@ jobs:
           else
             BASE_SHA="$EVENT_BEFORE"
           fi
-          uv run --python "$CI_PYTHON" --no-project python scripts/classify_ci_paths.py "$BASE_SHA" "$HEAD_SHA"
+          python3 scripts/classify_ci_paths.py "$BASE_SHA" "$HEAD_SHA"
 
   python_quality:
     name: Python Quality
     needs: changes
-    if: needs.changes.outputs.python == 'true'
+    if: needs.changes.outputs.python_quality_required == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -110,7 +105,7 @@ jobs:
   documentation:
     name: Documentation
     needs: changes
-    if: needs.changes.outputs.documentation == 'true' || needs.changes.outputs.python == 'true'
+    if: needs.changes.outputs.documentation_required == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -137,12 +132,7 @@ jobs:
   formatting:
     name: Formatting & Configuration
     needs: changes
-    if: >-
-      needs.changes.outputs.python == 'true' ||
-      needs.changes.outputs.documentation == 'true' ||
-      needs.changes.outputs.frontend == 'true' ||
-      needs.changes.outputs.workflows == 'true' ||
-      needs.changes.outputs.metadata == 'true'
+    if: needs.changes.outputs.formatting_required == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -171,7 +161,7 @@ jobs:
   workflow_lint:
     name: Workflow Security
     needs: changes
-    if: needs.changes.outputs.workflows == 'true'
+    if: needs.changes.outputs.workflow_lint_required == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -198,7 +188,7 @@ jobs:
   containers:
     name: Container Build
     needs: changes
-    if: needs.changes.outputs.containers == 'true' || needs.changes.outputs.python == 'true'
+    if: needs.changes.outputs.containers_required == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -223,7 +213,7 @@ jobs:
   tests:
     name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
     needs: changes
-    if: needs.changes.outputs.python == 'true'
+    if: needs.changes.outputs.tests_required == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -263,7 +253,7 @@ jobs:
   build:
     name: Build Distribution
     needs: changes
-    if: needs.changes.outputs.python == 'true'
+    if: needs.changes.outputs.build_required == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -294,9 +284,18 @@ jobs:
           uv run --python "$CI_PYTHON" --no-project python scripts/verify_release_artifacts.py \
             --version "$PROJECT_VERSION" dist/*.whl dist/*.tar.gz
 
+      - name: Smoke test installed base wheel
+        run: |
+          uv venv --python "$CI_PYTHON" "$RUNNER_TEMP/wheel-smoke"
+          uv pip install --python "$RUNNER_TEMP/wheel-smoke/bin/python" dist/*.whl
+          cd "$RUNNER_TEMP"
+          wheel-smoke/bin/python -I -c 'from importlib.resources import files; from perplexity_webui_scraper import MODELS; assert MODELS.list_all() and files("perplexity_webui_scraper").joinpath("py.typed").is_file()'
+          wheel-smoke/bin/perplexity-webui-scraper --help
+
   release_policy:
     name: Release Policy
-    if: github.event_name == 'pull_request' && github.base_ref == 'prod' && github.head_ref == 'dev' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: changes
+    if: needs.changes.outputs.release_policy_required == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -354,38 +353,34 @@ jobs:
           TESTS_RESULT: ${{ needs.tests.result }}
           BUILD_RESULT: ${{ needs.build.result }}
           RELEASE_POLICY_RESULT: ${{ needs.release_policy.result }}
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_REF: ${{ github.base_ref }}
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
-          REPOSITORY: ${{ github.repository }}
+          PYTHON_QUALITY_REQUIRED: ${{ needs.changes.outputs.python_quality_required }}
+          DOCUMENTATION_REQUIRED: ${{ needs.changes.outputs.documentation_required }}
+          FORMATTING_REQUIRED: ${{ needs.changes.outputs.formatting_required }}
+          WORKFLOW_LINT_REQUIRED: ${{ needs.changes.outputs.workflow_lint_required }}
+          CONTAINERS_REQUIRED: ${{ needs.changes.outputs.containers_required }}
+          TESTS_REQUIRED: ${{ needs.changes.outputs.tests_required }}
+          BUILD_REQUIRED: ${{ needs.changes.outputs.build_required }}
+          RELEASE_POLICY_REQUIRED: ${{ needs.changes.outputs.release_policy_required }}
         run: |
-          for result in \
-            "$CHANGES_RESULT" \
-            "$PYTHON_QUALITY_RESULT" \
-            "$DOCUMENTATION_RESULT" \
-            "$FORMATTING_RESULT" \
-            "$WORKFLOW_LINT_RESULT" \
-            "$CONTAINERS_RESULT" \
-            "$TESTS_RESULT" \
-            "$BUILD_RESULT" \
-            "$RELEASE_POLICY_RESULT"; do
-            if [ "$result" != "success" ] && [ "$result" != "skipped" ]; then
-              echo "::error::One or more required CI jobs failed."
-              exit 1
-            fi
-          done
-
           if [ "$CHANGES_RESULT" != "success" ]; then
-            echo "::error::One or more required CI jobs failed."
+            echo "::error::Change classification failed."
             exit 1
           fi
 
-          if [ "$EVENT_NAME" = "pull_request" ] && [ "$BASE_REF" = "prod" ] && [ "$HEAD_REF" = "dev" ] && [ "$HEAD_REPOSITORY" = "$REPOSITORY" ]; then
-            if [ "$RELEASE_POLICY_RESULT" != "success" ]; then
-              echo "::error::The production release policy must pass on dev-to-prod pull requests."
+          for job in PYTHON_QUALITY DOCUMENTATION FORMATTING WORKFLOW_LINT CONTAINERS TESTS BUILD RELEASE_POLICY; do
+            required_name="${job}_REQUIRED"
+            result_name="${job}_RESULT"
+            required="${!required_name}"
+            result="${!result_name}"
+            if [ "$required" != "true" ] && [ "$required" != "false" ]; then
+              echo "::error::Missing or invalid requirement for $job."
               exit 1
             fi
-          fi
+            if { [ "$required" = "true" ] && [ "$result" != "success" ]; } || \
+               { [ "$required" = "false" ] && [ "$result" != "success" ] && [ "$result" != "skipped" ]; }; then
+              echo "::error::$job result $result does not satisfy its requirement ($required)."
+              exit 1
+            fi
+          done
 
           echo "All required checks passed."
