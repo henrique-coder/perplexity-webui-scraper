@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from argparse import ArgumentParser
-from hashlib import sha256
+from hashlib import file_digest
 from pathlib import Path
 from sys import stderr, stdout
 from tarfile import TarError
@@ -101,13 +101,8 @@ def _metadata_version(metadata: str, artifact_name: str) -> str:
 
 def _sha256(path: Path) -> str:
     """Calculate a file's SHA-256 digest using bounded memory."""
-    digest = sha256()
-
     with path.open("rb") as artifact:
-        for block in iter(lambda: artifact.read(1024 * 1024), b""):
-            digest.update(block)
-
-    return digest.hexdigest()
+        return file_digest(artifact, "sha256").hexdigest()
 
 
 def main() -> int:

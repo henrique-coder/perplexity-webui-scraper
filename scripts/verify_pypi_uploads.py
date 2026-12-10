@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from hashlib import sha256
+from hashlib import file_digest
 from json import load
 from os import environ
 from pathlib import Path
@@ -33,13 +33,8 @@ def missing_artifact_paths(artifacts: list[Path], published_files: dict[str, str
     missing_files: list[Path] = []
 
     for artifact in artifacts:
-        digest = sha256()
-
         with artifact.open("rb") as file:
-            for block in iter(lambda: file.read(1024 * 1024), b""):
-                digest.update(block)
-
-        hash_bytes = digest.hexdigest()
+            hash_bytes = file_digest(file, "sha256").hexdigest()
         published_hash = published_files.get(artifact.name)
 
         if published_hash is None:
