@@ -67,11 +67,11 @@
     "description": "OpenAI's most capable model",
     "identifier": "gpt6_2_astra",
     "tool_name": "pplx_gpt62_astra",
-    "min_tier": "max",
+    "min_tier": "pro",
     "mode": "copilot",
     "provider": "openai",
-    "status": "unknown",
-    "last_tested_at": null,
+    "status": "available",
+    "last_tested_at": "2026-12-10T18:30:23Z",
     "is_official": true
   },
   {
@@ -80,11 +80,11 @@
     "description": "OpenAI's most capable model with thinking",
     "identifier": "gpt6_2_astra_thinking",
     "tool_name": "pplx_gpt62_astra_think",
-    "min_tier": "max",
+    "min_tier": "pro",
     "mode": "copilot",
     "provider": "openai",
-    "status": "unknown",
-    "last_tested_at": null,
+    "status": "available",
+    "last_tested_at": "2026-12-10T18:30:23Z",
     "is_official": true
   },
   {
@@ -197,11 +197,11 @@
     "description": "Anthropic's most capable model",
     "identifier": "claudefable52",
     "tool_name": "pplx_claude_fable52",
-    "min_tier": "max",
+    "min_tier": "pro",
     "mode": "copilot",
     "provider": "anthropic",
-    "status": "unknown",
-    "last_tested_at": null,
+    "status": "available",
+    "last_tested_at": "2026-12-10T18:30:23Z",
     "is_official": true
   },
   {
@@ -210,11 +210,11 @@
     "description": "Anthropic's most capable model with thinking",
     "identifier": "claudefable52thinking",
     "tool_name": "pplx_claude_fable52_think",
-    "min_tier": "max",
+    "min_tier": "pro",
     "mode": "copilot",
     "provider": "anthropic",
-    "status": "unknown",
-    "last_tested_at": null,
+    "status": "available",
+    "last_tested_at": "2026-12-10T18:30:23Z",
     "is_official": true
   },
   {
@@ -288,11 +288,11 @@
     "description": "Google's most powerful model",
     "identifier": "gemini4carbon",
     "tool_name": "pplx_gemini4_carbon",
-    "min_tier": "max",
+    "min_tier": "pro",
     "mode": "copilot",
     "provider": "google",
-    "status": "unknown",
-    "last_tested_at": null,
+    "status": "available",
+    "last_tested_at": "2026-12-10T18:30:23Z",
     "is_official": false
   },
   {
@@ -301,11 +301,11 @@
     "description": "Google's most powerful model with thinking",
     "identifier": "gemini4carbonthinking",
     "tool_name": "pplx_gemini4_carbon_think",
-    "min_tier": "max",
+    "min_tier": "pro",
     "mode": "copilot",
     "provider": "google",
-    "status": "unknown",
-    "last_tested_at": null,
+    "status": "available",
+    "last_tested_at": "2026-12-10T18:30:23Z",
     "is_official": false
   },
   {
@@ -392,11 +392,11 @@
     "description": "Google's most powerful model",
     "identifier": "gemini4argon",
     "tool_name": "pplx_gemini4_argon",
-    "min_tier": "max",
+    "min_tier": "pro",
     "mode": "copilot",
     "provider": "google",
-    "status": "unknown",
-    "last_tested_at": null,
+    "status": "available",
+    "last_tested_at": "2026-12-10T18:30:23Z",
     "is_official": false
   },
   {
@@ -405,11 +405,11 @@
     "description": "Google's most powerful model with thinking",
     "identifier": "gemini4argonthinking",
     "tool_name": "pplx_gemini4_argon_think",
-    "min_tier": "max",
+    "min_tier": "pro",
     "mode": "copilot",
     "provider": "google",
-    "status": "unknown",
-    "last_tested_at": null,
+    "status": "available",
+    "last_tested_at": "2026-12-10T18:30:23Z",
     "is_official": false
   },
   {
