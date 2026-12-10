@@ -37,14 +37,6 @@ from perplexity_webui_scraper.auth.session_token import (
 )
 from perplexity_webui_scraper.config.client import ClientConfig
 from perplexity_webui_scraper.config.conversation import ConversationConfig
-from perplexity_webui_scraper.config.values import (
-    CitationMode,
-    LogLevel,
-    ResearchInteraction,
-    SearchFocus,
-    SourceFocus,
-    TimeRange,
-)
 from perplexity_webui_scraper.core.account import (
     AccountProfile,
     AccountSession,
@@ -71,7 +63,6 @@ __all__: list[str] = [
     "AccountUser",
     "ActivityEvent",
     "AuthenticationError",
-    "CitationMode",
     "ClientConfig",
     "CompactTokenAlignmentError",
     "CompactTokenChecksumError",
@@ -86,7 +77,6 @@ __all__: list[str] = [
     "FileUploadError",
     "FileValidationError",
     "HTTPError",
-    "LogLevel",
     "Model",
     "ModelAccessError",
     "ModelRiskWarning",
@@ -97,16 +87,12 @@ __all__: list[str] = [
     "RateLimitError",
     "RawCookieFormatError",
     "ResearchClarifyingQuestionsError",
-    "ResearchInteraction",
     "Response",
     "ResponseParsingError",
-    "SearchFocus",
     "SearchResultItem",
     "SessionCredentials",
     "SessionTokenError",
-    "SourceFocus",
     "StreamingError",
-    "TimeRange",
     "UnsupportedTokenVersionError",
     "pack_session_token",
     "resolve_session_token",

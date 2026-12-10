@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from os import PathLike
+from importlib import import_module
+from importlib.util import find_spec
 from typing import TYPE_CHECKING, Any, cast
 from unittest.mock import Mock, patch
 
@@ -8,15 +9,7 @@ from orjson import dumps
 from pydantic import ValidationError
 from pytest import raises
 
-from perplexity_webui_scraper import (
-    CitationMode,
-    LogLevel,
-    Perplexity,
-    ResearchInteraction,
-    SearchFocus,
-    SourceFocus,
-    TimeRange,
-)
+from perplexity_webui_scraper import ClientConfig, ConversationConfig, FileInput, Perplexity
 from perplexity_webui_scraper.api.schemas.request import PerplexityExtensions
 from perplexity_webui_scraper.auth.cookies import (
     CookieCredential,
@@ -24,9 +17,6 @@ from perplexity_webui_scraper.auth.cookies import (
     parse_session_cookie_name,
     parse_session_credential,
 )
-from perplexity_webui_scraper.config.client import ClientConfig
-from perplexity_webui_scraper.config.conversation import ConversationConfig
-from perplexity_webui_scraper.core.file_types import FileInput
 from perplexity_webui_scraper.core.files import validate_files
 from perplexity_webui_scraper.core.payload import build_payload
 from perplexity_webui_scraper.models.registry import MODELS
@@ -109,12 +99,34 @@ def test_client_config_rejects_invalid_logging_level() -> None:
         ClientConfig.model_validate({"logging_level": "verbose"})
 
 
-def test_public_type_aliases_remain_importable() -> None:
-    assert all(
-        alias is not None
-        for alias in (CitationMode, LogLevel, ResearchInteraction, SearchFocus, SourceFocus, TimeRange)
+def test_public_config_accepts_string_values_without_aliases() -> None:
+    config = ConversationConfig(
+        citation_mode="markdown",
+        search_focus="web",
+        source_focus=["web", "academic"],
+        time_range="week",
+        research_interaction="manual",
     )
-    assert FileInput == str | PathLike[str] | bytes | tuple[bytes, str] | tuple[bytes, str, str]
+    assert config.model_dump(
+        include={"citation_mode", "search_focus", "source_focus", "time_range", "research_interaction"}
+    ) == {
+        "citation_mode": "markdown",
+        "search_focus": "web",
+        "source_focus": ["web", "academic"],
+        "time_range": "week",
+        "research_interaction": "manual",
+    }
+    assert ClientConfig(impersonate="chrome", logging_level="info").logging_level == "info"
+
+
+def test_retired_config_imports_are_not_exposed() -> None:
+    package = import_module("perplexity_webui_scraper")
+    retired = {"CitationMode", "LogLevel", "ResearchInteraction", "SearchFocus", "SourceFocus", "TimeRange"}
+
+    assert retired.isdisjoint(vars(package))
+    assert retired.isdisjoint(package.__all__)
+    assert find_spec("perplexity_webui_scraper.config.values") is None
+    assert find_spec("perplexity_webui_scraper.http.fingerprint") is None
 
 
 def test_file_input_forms_share_the_runtime_validator(tmp_path: Path) -> None:

@@ -17,7 +17,7 @@ from tempfile import NamedTemporaryFile
 from typing import TYPE_CHECKING, Annotated, Any, Final
 
 from dotenv import dotenv_values
-from orjson import OPT_INDENT_2, JSONDecodeError, dumps, loads
+from orjson import OPT_INDENT_2, dumps, loads
 from pydantic import BaseModel, ConfigDict, Field
 from typer import Exit, Option, Typer, echo
 
@@ -30,6 +30,7 @@ from perplexity_webui_scraper._internal.constants import (
 )
 from perplexity_webui_scraper.auth.cookies import parse_session_credential
 from perplexity_webui_scraper.http.client import HTTPClient
+from perplexity_webui_scraper.models.registry import ModelRegistry
 from perplexity_webui_scraper.models.types import Model, ModelMinTier, ModelMode
 
 
@@ -47,7 +48,6 @@ ROOT: Final[Path] = Path(__file__).resolve().parents[1]
 MODELS_FILE: Final[Path] = ROOT / "src/perplexity_webui_scraper/_static/models.json"
 DOC_GENERATOR: Final[Path] = ROOT / "scripts/generate_model_docs.py"
 MODEL_MODES: Final[frozenset[str]] = frozenset({"search", "research"})
-MODEL_ENTRY_KEYS: Final[frozenset[str]] = frozenset(Model.model_fields)
 
 _WAIT_VISIBLE_MENU_JS: Final[str] = """
 () => Array.from(document.querySelectorAll('[role="menuitemradio"], [role="menuitem"]')).some(
@@ -181,41 +181,14 @@ def _read_session_token(env_file: Path) -> str:
 
 def _read_models(catalog_path: Path = MODELS_FILE) -> list[dict[str, Any]]:
     """Read and validate the current local catalog."""
-    if not catalog_path.is_file():
-        echo(f"Local catalog not found at {catalog_path}; starting with defaults.")
+    data = loads(catalog_path.read_bytes())
 
-        return []
+    if not isinstance(data, list) or not data or not all(isinstance(item, dict) for item in data):
+        raise ValueError(f"Local catalog at {catalog_path} must contain a non-empty list of model objects")
 
-    try:
-        data = loads(catalog_path.read_bytes())
-    except (OSError, JSONDecodeError) as error:
-        echo(f"Could not read {catalog_path} ({type(error).__name__}); starting with defaults.")
+    ModelRegistry(data)
 
-        return []
-
-    if not isinstance(data, list):
-        echo(f"Ignoring invalid catalog at {catalog_path}; starting with defaults.")
-
-        return []
-
-    entries: list[dict[str, Any]] = []
-    skipped = 0
-
-    for item in data:
-        if (
-            not isinstance(item, dict)
-            or not isinstance(item.get("id"), str)
-            or not isinstance(item.get("identifier"), str)
-        ):
-            skipped += 1
-            continue
-
-        entries.append({key: value for key, value in item.items() if key in MODEL_ENTRY_KEYS})
-
-    if skipped:
-        echo(f"Skipped {skipped} invalid local catalog entries.")
-
-    return entries
+    return data
 
 
 def _atomic_write(path: Path, value: object) -> None:
@@ -511,7 +484,10 @@ def _synchronize(
     official = sorted((entry for entry in all_entries if entry["is_official"]), key=official_key)
     historical = [entry for entry in all_entries if not entry["is_official"]]
 
-    return [*official, *historical]
+    candidate = [*official, *historical]
+    ModelRegistry(candidate)
+
+    return candidate
 
 
 def _summary(current: list[dict[str, Any]], candidate: list[dict[str, Any]]) -> None:
@@ -555,8 +531,9 @@ def main(
     ] = False,
 ) -> None:
     """Synchronize catalog metadata and optionally write files."""
-    token = _read_session_token(ROOT / ".env")
     current = _read_models()
+    token = _read_session_token(ROOT / ".env")
+
     webui_names = _fetch_webui_models(token)
     endpoint = _fetch_endpoint(token)
     candidate = _synchronize(current, endpoint, webui_names)

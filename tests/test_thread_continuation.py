@@ -23,6 +23,7 @@ from perplexity_webui_scraper.api.routes.completions import (
 )
 from perplexity_webui_scraper.api.schemas.request import ChatCompletionRequest
 from perplexity_webui_scraper.core import Conversation
+from perplexity_webui_scraper.core.response import Response
 
 
 _JWE = f"{SESSION_TOKEN_JWE_HEADER}..EBESExQVFhcYGRob.AQIDBAUGBw.MDEyMzQ1Njc4OTo7PD0-Pw"
@@ -237,6 +238,23 @@ def test_streaming_returns_thread_uuid_in_terminal_chunk(http_client: TestClient
     chunks = [loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: {")]
     terminal = next(chunk for chunk in chunks if chunk["choices"][0].get("finish_reason") == "stop")
     assert terminal["perplexity"]["thread_uuid"] == THREAD_UUID
+
+
+def test_stream_continues_from_revised_snapshot_without_repeating_it() -> None:
+    conversation = _conversation()
+    texts = ["one", "one", "one two", "one", "revised", "revised", "revised answer"]
+    conversation.__iter__.return_value = [Response(chunks=[text]) for text in texts]
+
+    events = run(_collect_events(_stream_response(conversation, MODEL_ID, TOKEN)))
+    choices = [loads(line[6:])["choices"][0] for line in events if line.startswith("data: {")]
+
+    assert [choice["delta"]["content"] for choice in choices if "content" in choice["delta"]] == [
+        "one",
+        " two",
+        "revised",
+        " answer",
+    ]
+    assert events[-1] == "data: [DONE]\n\n"
 
 
 def test_client_pool_defers_closing_until_cached_conversation_evicts(http_client: TestClient) -> None:

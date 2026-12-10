@@ -70,8 +70,8 @@
     "min_tier": "max",
     "mode": "copilot",
     "provider": "openai",
-    "status": "unknown",
-    "last_tested_at": null,
+    "status": "available",
+    "last_tested_at": "2026-12-10T18:30:23Z",
     "is_official": true
   },
   {
@@ -83,34 +83,8 @@
     "min_tier": "max",
     "mode": "copilot",
     "provider": "openai",
-    "status": "unknown",
-    "last_tested_at": null,
-    "is_official": true
-  },
-  {
-    "id": "google/gemini-4-carbon",
-    "name": "Gemini 4 Carbon",
-    "description": "Google's most powerful model",
-    "identifier": "gemini4carbon",
-    "tool_name": "pplx_gemini4_carbon",
-    "min_tier": "max",
-    "mode": "copilot",
-    "provider": "google",
-    "status": "unknown",
-    "last_tested_at": null,
-    "is_official": true
-  },
-  {
-    "id": "google/gemini-4-carbon-thinking",
-    "name": "Gemini 4 Carbon Thinking",
-    "description": "Google's most powerful model with thinking",
-    "identifier": "gemini4carbonthinking",
-    "tool_name": "pplx_gemini4_carbon_think",
-    "min_tier": "max",
-    "mode": "copilot",
-    "provider": "google",
-    "status": "unknown",
-    "last_tested_at": null,
+    "status": "available",
+    "last_tested_at": "2026-12-10T18:30:23Z",
     "is_official": true
   },
   {
@@ -137,6 +111,32 @@
     "provider": "google",
     "status": "available",
     "last_tested_at": "2026-11-19T21:12:12Z",
+    "is_official": true
+  },
+  {
+    "id": "google/gemini-4-hydrogen",
+    "name": "Gemini 4 Hydrogen",
+    "description": "Google's latest model",
+    "identifier": "gemini4hydrogen",
+    "tool_name": "pplx_gemini4_hydrogen",
+    "min_tier": "pro",
+    "mode": "copilot",
+    "provider": "google",
+    "status": "available",
+    "last_tested_at": "2026-11-19T21:13:02Z",
+    "is_official": true
+  },
+  {
+    "id": "google/gemini-4-hydrogen-thinking",
+    "name": "Gemini 4 Hydrogen Thinking",
+    "description": "Google's latest model with thinking",
+    "identifier": "gemini4hydrogenthinking",
+    "tool_name": "pplx_gemini4_hydrogen_think",
+    "min_tier": "pro",
+    "mode": "copilot",
+    "provider": "google",
+    "status": "available",
+    "last_tested_at": "2026-11-19T21:13:08Z",
     "is_official": true
   },
   {
@@ -200,8 +200,8 @@
     "min_tier": "max",
     "mode": "copilot",
     "provider": "anthropic",
-    "status": "unknown",
-    "last_tested_at": null,
+    "status": "available",
+    "last_tested_at": "2026-12-10T18:30:23Z",
     "is_official": true
   },
   {
@@ -213,8 +213,8 @@
     "min_tier": "max",
     "mode": "copilot",
     "provider": "anthropic",
-    "status": "unknown",
-    "last_tested_at": null,
+    "status": "available",
+    "last_tested_at": "2026-12-10T18:30:23Z",
     "is_official": true
   },
   {
@@ -283,29 +283,29 @@
     "is_official": true
   },
   {
-    "id": "google/gemini-4-hydrogen",
-    "name": "Gemini 4 Hydrogen",
-    "description": "Google's latest model",
-    "identifier": "gemini4hydrogen",
-    "tool_name": "pplx_gemini4_hydrogen",
-    "min_tier": "pro",
+    "id": "google/gemini-4-carbon",
+    "name": "Gemini 4 Carbon",
+    "description": "Google's most powerful model",
+    "identifier": "gemini4carbon",
+    "tool_name": "pplx_gemini4_carbon",
+    "min_tier": "max",
     "mode": "copilot",
     "provider": "google",
     "status": "available",
-    "last_tested_at": "2026-11-19T21:13:02Z",
+    "last_tested_at": "2026-12-10T18:30:23Z",
     "is_official": false
   },
   {
-    "id": "google/gemini-4-hydrogen-thinking",
-    "name": "Gemini 4 Hydrogen Thinking",
-    "description": "Google's latest model with thinking",
-    "identifier": "gemini4hydrogenthinking",
-    "tool_name": "pplx_gemini4_hydrogen_think",
-    "min_tier": "pro",
+    "id": "google/gemini-4-carbon-thinking",
+    "name": "Gemini 4 Carbon Thinking",
+    "description": "Google's most powerful model with thinking",
+    "identifier": "gemini4carbonthinking",
+    "tool_name": "pplx_gemini4_carbon_think",
+    "min_tier": "max",
     "mode": "copilot",
     "provider": "google",
     "status": "available",
-    "last_tested_at": "2026-11-19T21:13:08Z",
+    "last_tested_at": "2026-12-10T18:30:23Z",
     "is_official": false
   },
   {
@@ -395,8 +395,8 @@
     "min_tier": "max",
     "mode": "copilot",
     "provider": "google",
-    "status": "unknown",
-    "last_tested_at": null,
+    "status": "available",
+    "last_tested_at": "2026-12-10T18:30:23Z",
     "is_official": false
   },
   {
@@ -408,8 +408,8 @@
     "min_tier": "max",
     "mode": "copilot",
     "provider": "google",
-    "status": "unknown",
-    "last_tested_at": null,
+    "status": "available",
+    "last_tested_at": "2026-12-10T18:30:23Z",
     "is_official": false
   },
   {

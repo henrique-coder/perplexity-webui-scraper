@@ -1,173 +1,82 @@
-"""Logging configuration using loguru.
-
-Provides a single ``configure_logging()`` entry point called once during
-``Perplexity.__init__``, and helper functions for structured log messages
-throughout the library.
-"""
+"""Package-scoped logging configuration and diagnostic helpers."""
 
 from __future__ import annotations
 
-from pathlib import Path
-from sys import stderr
+from logging import (
+    CRITICAL,
+    DEBUG,
+    WARNING,
+    FileHandler,
+    Formatter,
+    Handler,
+    NullHandler,
+    StreamHandler,
+    getLogger,
+)
+from threading import RLock
 from typing import TYPE_CHECKING, Any, Literal, TypeVar
-
-from loguru import logger
 
 
 if TYPE_CHECKING:
     from os import PathLike
 
-    from loguru import Logger
-
 
 _E = TypeVar("_E", bound=BaseException)
-
-
-# Remove any default handlers so the library does not emit noise unless
-# the caller explicitly enables logging via configure_logging().
-logger.remove()
-
-_logging_configured: bool = False
+_package_logger = getLogger("perplexity_webui_scraper")
+_package_logger.addHandler(NullHandler())
+_package_logger.propagate = False
+_package_logger.setLevel(CRITICAL + 1)
+_lock = RLock()
+_owned_handler: Handler | None = None
+logger = getLogger(__name__)
 
 
 def configure_logging(
     level: Literal["disabled", "debug", "info", "warning", "error", "critical"] = "disabled",
     log_file: str | PathLike[str] | None = None,
 ) -> None:
-    """Configure loguru for the ``perplexity_webui_scraper`` namespace.
+    """Replace only the package-owned handler, leaving host handlers untouched."""
+    global _owned_handler  # noqa: PLW0603
 
-    Args:
-        level: Log verbosity.  ``"disabled"`` suppresses all output (default).
-            Any other value maps to the corresponding loguru level.
-        log_file: If provided, log output is written to this file path instead
-            of stderr.  File is opened in append mode with UTF-8 encoding.
-    """
-    global _logging_configured  # noqa: PLW0603
+    with _lock:
+        handler: Handler | None = None
 
-    logger.remove()
+        if level != "disabled":
+            handler = FileHandler(log_file, mode="a", encoding="utf-8") if log_file is not None else StreamHandler()
+            handler.setLevel(level.upper())
+            handler.setFormatter(
+                Formatter("%(asctime)s | %(levelname)-8s | %(name)s:%(funcName)s:%(lineno)d | %(message)s")
+            )
 
-    level_str = level.upper()
+        previous = _owned_handler
 
-    if level_str == "DISABLED":
-        logger.disable("perplexity_webui_scraper")
-        _logging_configured = False
+        if previous is not None:
+            _package_logger.removeHandler(previous)
+            previous.close()
 
-        return
+        _owned_handler = handler
+        _package_logger.setLevel(level.upper() if handler is not None else CRITICAL + 1)
 
-    logger.enable("perplexity_webui_scraper")
-
-    console_fmt = (
-        "<green>{time:YYYY-MM-DD HH:mm:ss.SSS}</green> | "
-        "<level>{level: <8}</level> | "
-        "<cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> | "
-        "<level>{message}</level>"
-    )
-    file_fmt = "{time:YYYY-MM-DD HH:mm:ss.SSS} | {level: <8} | {name}:{function}:{line} | {message} | {extra}"
-
-    if log_file is not None:
-        logger.add(
-            Path(log_file),
-            format=file_fmt,
-            level=level_str,
-            rotation=None,
-            retention=None,
-            compression=None,
-            mode="a",
-            encoding="utf-8",
-            filter="perplexity_webui_scraper",
-            enqueue=True,
-        )
-    else:
-        logger.add(
-            stderr,
-            format=console_fmt,
-            level=level_str,
-            colorize=True,
-            filter="perplexity_webui_scraper",
-        )
-
-    _logging_configured = True
+        if handler is not None:
+            _package_logger.addHandler(handler)
 
 
-def get_logger(name: str) -> Logger:
-    """Return a loguru ``Logger`` bound to the given module name.
-
-    Args:
-        name: Typically ``__name__`` of the calling module.
-
-    Returns:
-        A bound logger instance.
-    """
-    return logger.bind(module=name)
+def log_request(method: str, url: str, *, params: dict[str, Any] | None = None, body_size: int | None = None) -> None:
+    """Log request metadata at DEBUG level."""
+    logger.debug("HTTP %s %s | params=%s body_size=%s", method, url, params, body_size)
 
 
-def log_request(
-    method: str,
-    url: str,
-    *,
-    params: dict[str, Any] | None = None,
-    body_size: int | None = None,
-) -> None:
-    """Log an outgoing HTTP request at DEBUG level.
-
-    Args:
-        method: HTTP method string (``"GET"``, ``"POST"``, …).
-        url: Full request URL.
-        params: Query parameters, if any.
-        body_size: Request body size in bytes, if applicable.
-    """
-    logger.debug("HTTP {} {} | params={} body_size={}", method, url, params, body_size)
-
-
-def log_response(
-    method: str,
-    url: str,
-    status_code: int,
-    *,
-    elapsed_ms: float | None = None,
-) -> None:
-    """Log an HTTP response at DEBUG or WARNING level depending on status.
-
-    Args:
-        method: HTTP method string.
-        url: Request URL.
-        status_code: HTTP response status code.
-        elapsed_ms: Round-trip time in milliseconds.
-    """
-    level = "DEBUG" if status_code < 400 else "WARNING"
+def log_response(method: str, url: str, status_code: int, *, elapsed_ms: float | None = None) -> None:
+    """Log response metadata at DEBUG or WARNING level."""
+    level = DEBUG if status_code < 400 else WARNING
     elapsed_fmt = f"{elapsed_ms:.2f}" if elapsed_ms is not None else "N/A"
-    logger.log(
-        level,
-        "HTTP {} {} | status={} elapsed_ms={}",
-        method,
-        url,
-        status_code,
-        elapsed_fmt,
-    )
+    logger.log(level, "HTTP %s %s | status=%s elapsed_ms=%s", method, url, status_code, elapsed_fmt)
 
 
-def log_retry(
-    attempt: int,
-    max_attempts: int,
-    exception: BaseException | None,
-    wait_seconds: float,
-) -> None:
-    """Log a retry attempt at WARNING level.
-
-    Args:
-        attempt: Current attempt number (1-based).
-        max_attempts: Total allowed attempts.
-        exception: The exception that triggered the retry.
-        wait_seconds: Seconds to wait before the next attempt.
-    """
-    exc_name = type(exception).__name__ if exception else "None"
-    logger.warning(
-        "Retry {}/{} | exception={} wait={:.2f}s",
-        attempt,
-        max_attempts,
-        exc_name,
-        wait_seconds,
-    )
+def log_retry(attempt: int, max_attempts: int, exception: BaseException | None, wait_seconds: float) -> None:
+    """Log a retry without exposing exception details."""
+    exc_name = type(exception).__name__ if exception is not None else "None"
+    logger.warning("Retry %s/%s | exception=%s wait=%.2fs", attempt, max_attempts, exc_name, wait_seconds)
 
 
 def _sanitized_error(error: _E) -> _E:
@@ -177,13 +86,3 @@ def _sanitized_error(error: _E) -> _E:
     error.__suppress_context__ = True
 
     return error
-
-
-def log_error(error: Exception, context: str = "") -> None:
-    """Log an exception type and caller-provided context without raw details.
-
-    Args:
-        error: The exception to log.
-        context: Optional context string prepended to the log message.
-    """
-    logger.error("Error | context={} type={}", context, type(error).__name__)

@@ -23,12 +23,7 @@ print(conversation.answer)
 
 ## `Conversation.ask(...)`
 
-Send a query to Perplexity and return `self` for method chaining or streaming iteration.
-
-```python
-for snapshot in conversation.ask("Explain TLS 1.3", stream=True):
-    print(snapshot.last_chunk or "", end="", flush=True)
-```
+`ask()` returns the conversation itself. With `stream=True`, iterate before starting another turn. Each item describes the response so far; an activity update can repeat the previous text. See [Streaming responses](usage.md#streaming-responses) for an example.
 
 | Parameter           | Type                                                              | Default | Description                                                                                   |
 | ------------------- | ----------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------- |

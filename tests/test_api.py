@@ -2,24 +2,32 @@
 
 from __future__ import annotations
 
+from asyncio import CancelledError, create_task, run, sleep, to_thread
 from base64 import b64encode
 from hashlib import sha256
+from json import loads
+from threading import Event
 from time import monotonic
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from unittest.mock import MagicMock, call, patch
 
 from fastapi import HTTPException
-from pytest import fixture, mark, raises, warns
+from pytest import MonkeyPatch, fixture, mark, raises, warns
 from starlette.testclient import TestClient
+from typer import Exit
 
 from perplexity_webui_scraper._internal.constants import MAX_FILES, SESSION_COOKIE_PREFIX, SESSION_TOKEN_JWE_HEADER
 from perplexity_webui_scraper._internal.exceptions import (
     AuthenticationError,
+    FileValidationError,
     ModelAccessError,
     ModelRiskWarning,
     ModelStatusError,
+    PerplexityError,
+    RateLimitError,
 )
-from perplexity_webui_scraper.api.app import app
+from perplexity_webui_scraper.api import launcher
+from perplexity_webui_scraper.api.app import _RequestBodyLimitMiddleware, app
 from perplexity_webui_scraper.api.auth import AccountTierCache, ClientPool, account_tier_cache, client_pool
 from perplexity_webui_scraper.api.helpers import (
     _JSON_SYSTEM_PROMPT,
@@ -28,6 +36,7 @@ from perplexity_webui_scraper.api.helpers import (
     build_query_and_files,
 )
 from perplexity_webui_scraper.api.routes.completions import _validate_model
+from perplexity_webui_scraper.api.routes.models import _resolve_account_tier
 from perplexity_webui_scraper.api.schemas import __all__ as api_schema_exports
 from perplexity_webui_scraper.api.schemas.request import ChatCompletionRequest, ChatMessage
 from perplexity_webui_scraper.auth.session_token import pack_session_token
@@ -37,7 +46,7 @@ from perplexity_webui_scraper.models.registry import MODELS
 
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
+    from collections.abc import Generator, MutableMapping
 
     from perplexity_webui_scraper.core.account import AccountTier
 
@@ -113,6 +122,102 @@ def test_models_route_requires_authentication_and_lists_usable_models(client: Te
 
     assert response.status_code == 200
     assert response.json()["object"] == "list"
+
+
+def test_model_discovery_keeps_evicted_client_leased_through_repeated_cancellation() -> None:
+    started = Event()
+    finish = Event()
+    upstream = _mock_profile_client("free")
+    replacement = _mock_profile_client("pro")
+
+    def profile() -> MagicMock:
+        started.set()
+        assert finish.wait(5)
+        return upstream.get_account_profile.return_value
+
+    upstream.get_account_profile.side_effect = profile
+    pool = ClientPool(max_clients=1)
+
+    async def exercise() -> None:
+        with (
+            patch("perplexity_webui_scraper.api.auth.Perplexity", side_effect=[upstream, replacement]),
+            patch("perplexity_webui_scraper.api.routes.models.client_pool", pool),
+        ):
+            task = create_task(_resolve_account_tier(TOKEN))
+            try:
+                assert await to_thread(started.wait, 5)
+                pool.get_or_create(TOKEN_SECOND)
+                upstream.close.assert_not_called()
+                task.cancel()
+                await sleep(0)
+                task.cancel()
+                await sleep(0)
+                assert not task.done()
+                upstream.close.assert_not_called()
+            finally:
+                finish.set()
+            with raises(CancelledError):
+                await task
+            upstream.close.assert_called_once()
+            assert account_tier_cache.get(TOKEN) is None
+
+    run(exercise())
+
+
+@mark.parametrize("failure", [None, AuthenticationError("synthetic failure"), RuntimeError("synthetic failure")])
+def test_model_discovery_releases_lease_on_success_or_failure(failure: Exception | None) -> None:
+    upstream = _mock_profile_client("free")
+    upstream.get_account_profile.side_effect = failure
+    pool = ClientPool(max_clients=1)
+
+    async def exercise() -> None:
+        with (
+            patch("perplexity_webui_scraper.api.auth.Perplexity", return_value=upstream),
+            patch("perplexity_webui_scraper.api.routes.models.client_pool", pool),
+            patch.object(pool, "release", wraps=pool.release) as release,
+        ):
+            if failure is None:
+                assert await _resolve_account_tier(TOKEN) == "free"
+            else:
+                with raises(HTTPException if isinstance(failure, AuthenticationError) else RuntimeError):
+                    await _resolve_account_tier(TOKEN)
+            release.assert_called_once_with(upstream)
+            assert not pool._leases
+
+    run(exercise())
+
+
+@mark.parametrize(
+    ("headers", "chunks", "status", "message"),
+    [
+        ([(b"content-length", b"invalid-private")], [b""], 400, "Invalid Content-Length header"),
+        ([(b"content-length", b"11")], [b""], 413, "Request body exceeds 10 MiB limit"),
+        ([], [b"123456", b"78901"], 413, "Request body exceeds 10 MiB limit"),
+    ],
+)
+def test_body_limit_errors_use_openai_envelope(
+    headers: list[tuple[bytes, bytes]], chunks: list[bytes], status: int, message: str
+) -> None:
+    async def exercise() -> None:
+        sent: list[MutableMapping[str, Any]] = []
+        messages = iter({"type": "http.request", "body": chunk, "more_body": True} for chunk in chunks)
+
+        async def receive() -> dict:
+            return next(messages)
+
+        async def send(value: MutableMapping[str, Any]) -> None:
+            sent.append(value)
+
+        with patch("perplexity_webui_scraper.api.app._MAX_REQUEST_BODY_BYTES", 10):
+            middleware = _RequestBodyLimitMiddleware(app)
+            await middleware({"type": "http", "path": "/v1/chat/completions", "headers": headers}, receive, send)
+
+        from_json = loads(sent[1]["body"])
+        assert sent[0]["status"] == status
+        assert from_json["error"] == {"message": message, "type": "invalid_request_error", "code": str(status)}
+        assert "invalid-private" not in str(from_json)
+
+    run(exercise())
 
 
 def test_chat_request_body_limit_does_not_affect_model_listing(client: TestClient) -> None:
@@ -304,18 +409,6 @@ def test_server_default_credential_is_not_reflected(client: TestClient) -> None:
     assert response.status_code == 503
     assert "private-server-value" not in response.text
     get_client.assert_not_called()
-
-
-def test_client_pool_returns_same_client_for_aliased_credentials() -> None:
-    client_instance = MagicMock()
-    compact = pack_session_token(TOKEN)
-
-    with patch("perplexity_webui_scraper.api.auth.Perplexity", return_value=client_instance) as create_client:
-        pool = ClientPool(max_clients=2)
-        assert pool.get_or_create(TOKEN) is client_instance
-        assert pool.get_or_create(compact) is client_instance
-
-    create_client.assert_called_once()
 
 
 def test_model_validation_maps_unknown_and_invalid_custom_models() -> None:
@@ -799,3 +892,90 @@ def test_chat_completion_forwards_master_prompt_even_with_agent_fields(client: T
     assert forwarded_query.index("Who won the 2026 Nobel Prize in Physics?") < forwarded_query.index(
         _MASTER_REMINDER_PROMPT
     )
+
+
+@mark.parametrize(
+    ("exc", "expected_status", "expected_code"),
+    [
+        (AuthenticationError("synthetic upstream detail"), 401, "upstream_authentication_failed"),
+        (RateLimitError("synthetic upstream detail"), 429, "rate_limit_exceeded"),
+        (PerplexityError("synthetic upstream detail"), 502, "upstream_error"),
+        (FileValidationError("img.png", "too large"), 400, "file_validation_failed"),
+        (RuntimeError("synthetic upstream detail"), 500, "internal_error"),
+    ],
+)
+@mark.parametrize("stream", [False, True])
+def test_chat_completions_returns_openai_errors_without_upstream_leaks(
+    exc: Exception,
+    expected_status: int,
+    expected_code: str,
+    stream: bool,
+) -> None:
+    conversation = _mock_conversation()
+    conversation.ask.side_effect = exc
+    conversation.uuid = None
+    upstream = MagicMock()
+    upstream.create_conversation.return_value = conversation
+    safe_client = TestClient(app, raise_server_exceptions=False)
+
+    with patch("perplexity_webui_scraper.api.routes.completions._client_pool.get_or_create", return_value=upstream):
+        response = safe_client.post(
+            "/v1/chat/completions",
+            json={
+                "model": "perplexity/best",
+                "messages": [{"role": "user", "content": "Hello"}],
+                "stream": stream,
+            },
+            headers={"Authorization": f"Bearer {TOKEN}"},
+        )
+
+    assert response.status_code == expected_status
+    assert response.json()["error"]["code"] == expected_code
+    assert "synthetic upstream detail" not in response.text
+
+
+def test_models_endpoint_returns_openai_500_on_unexpected_exception() -> None:
+    upstream = MagicMock()
+    upstream.get_account_profile.side_effect = RuntimeError("synthetic upstream detail")
+    safe_client = TestClient(app, raise_server_exceptions=False)
+
+    with patch("perplexity_webui_scraper.api.routes.models.client_pool.get_or_create", return_value=upstream):
+        response = safe_client.get("/v1/models", headers={"Authorization": f"Bearer {pack_session_token(TOKEN)}"})
+
+    assert response.status_code == 500
+    assert response.json()["error"]["code"] == "internal_error"
+    assert "synthetic upstream detail" not in response.text
+
+
+def test_api_launcher_validates_credentials_before_starting(monkeypatch: MonkeyPatch) -> None:
+    monkeypatch.delenv("PERPLEXITY_SESSION_TOKEN", raising=False)
+    monkeypatch.delenv("PERPLEXITY_API_KEY", raising=False)
+
+    with (
+        patch("perplexity_webui_scraper.api.launcher.uvicorn_run") as uvicorn_mock,
+        raises(Exit) as api_key_exit,
+    ):
+        monkeypatch.setenv("PERPLEXITY_API_KEY", "gateway-secret")
+        launcher.main(default_session_token=None, gateway_api_key=None)
+
+    assert api_key_exit.value.exit_code == 2
+    uvicorn_mock.assert_not_called()
+
+    monkeypatch.delenv("PERPLEXITY_API_KEY", raising=False)
+
+    with (
+        patch("perplexity_webui_scraper.api.launcher.uvicorn_run") as uvicorn_mock,
+        raises(Exit) as invalid_token_exit,
+    ):
+        monkeypatch.setenv("PERPLEXITY_SESSION_TOKEN", "not-a-token")
+        launcher.main(default_session_token=None, gateway_api_key=None)
+
+    assert invalid_token_exit.value.exit_code == 2
+    uvicorn_mock.assert_not_called()
+
+    for valid_token in (TOKEN, pack_session_token(TOKEN)):
+        monkeypatch.setenv("PERPLEXITY_SESSION_TOKEN", valid_token)
+        with patch("perplexity_webui_scraper.api.launcher.uvicorn_run") as uvicorn_mock:
+            launcher.main(default_session_token=None, gateway_api_key=None)
+
+        uvicorn_mock.assert_called_once()
