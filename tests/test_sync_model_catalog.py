@@ -6,6 +6,7 @@ from sys import version_info
 from typing import TYPE_CHECKING
 from unittest.mock import Mock, patch
 
+from orjson import dumps
 from pytest import mark, raises
 
 from perplexity_webui_scraper._internal.constants import (
@@ -21,15 +22,100 @@ from scripts.sync_model_catalog import (
     _fetch_webui_models,
     _provider_slug,
     _public_id,
+    _read_models,
     _read_session_token,
     _synchronize,
     _tool_name,
+    main,
     sync_playwright,
 )
 
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+
+def _local_model() -> dict[str, object]:
+    return {
+        "id": "vendor/historical",
+        "name": "Historical",
+        "description": "Historical model.",
+        "identifier": "old_model",
+        "tool_name": "pplx_historical",
+        "provider": "vendor",
+    }
+
+
+@mark.parametrize("contents", [b"not json", b"{}", b"[]", b"[null]", b'[{"id":"incomplete"}]'])
+def test_read_models_rejects_invalid_catalog(tmp_path: Path, contents: bytes) -> None:
+    catalog = tmp_path / "models.json"
+    catalog.write_bytes(contents)
+
+    with raises((ValueError, RuntimeError)):
+        _read_models(catalog)
+
+
+def test_read_models_rejects_missing_and_unreadable_catalog(tmp_path: Path) -> None:
+    with raises((OSError, RuntimeError)):
+        _read_models(tmp_path / "missing.json")
+
+    with patch("pathlib.Path.read_bytes", side_effect=PermissionError("denied")), raises(PermissionError):
+        _read_models(tmp_path / "unreadable.json")
+
+
+@mark.parametrize("duplicate_field", ["id", "tool_name"])
+def test_read_models_rejects_duplicate_registry_keys(tmp_path: Path, duplicate_field: str) -> None:
+    first = _local_model()
+    second = {**first, "id": "vendor/other", "tool_name": "pplx_other"}
+    second[duplicate_field] = first[duplicate_field]
+    catalog = tmp_path / "models.json"
+    catalog.write_bytes(dumps([first, second]))
+
+    with raises(ValueError, match="Duplicate"):
+        _read_models(catalog)
+
+
+def test_read_models_keeps_valid_entries_and_rejects_unknown_fields(tmp_path: Path) -> None:
+    catalog = tmp_path / "models.json"
+    entry = _local_model()
+    catalog.write_bytes(dumps([entry]))
+
+    assert _read_models(catalog) == [entry]
+
+    catalog.write_bytes(dumps([entry, {**entry, "id": "vendor/other", "tool_name": "pplx_other", "extra": 1}]))
+
+    with raises(ValueError):
+        _read_models(catalog)
+
+
+def test_preflight_failure_happens_before_credentials_and_fetch() -> None:
+    with (
+        patch("scripts.sync_model_catalog._read_models", side_effect=RuntimeError("invalid catalog")),
+        patch("scripts.sync_model_catalog._read_session_token") as credential,
+        patch("scripts.sync_model_catalog._fetch_webui_models") as webui,
+        patch("scripts.sync_model_catalog._fetch_endpoint") as endpoint,
+        raises(RuntimeError, match="invalid catalog"),
+    ):
+        main(apply=False, check=False)
+
+    credential.assert_not_called()
+    webui.assert_not_called()
+    endpoint.assert_not_called()
+
+
+@mark.parametrize(
+    ("overrides", "error"),
+    [({"id": "vendor/current"}, "Duplicate model id"), ({"tool_name": "pplx_current"}, "Duplicate MCP tool name")],
+)
+def test_synchronize_rejects_new_registry_key_collision(overrides: dict[str, str], error: str) -> None:
+    local = [{**_local_model(), **overrides}]
+    endpoint = EndpointCatalog(
+        models={"new_model": EndpointDetail(label="Current", provider="vendor", mode="search")},
+        search_config=[EndpointModel(label="Current", non_reasoning_model="new_model")],
+    )
+
+    with raises(ValueError, match=error):
+        _synchronize(local, endpoint, ["Current"])
 
 
 def test_read_session_token_accepts_raw_and_compact_credentials(tmp_path: Path) -> None:
