@@ -90,12 +90,12 @@ Tools for models with `available` status can be called without acknowledgement. 
 | `pplx_deep_research` | `perplexity/deep-research` | Deep research | `true` | pro | `available` | 2026-11-19T21:11:46Z |
 | `pplx_gpt62_sol` | `openai/gpt-6.2-sol` | GPT-6.2 Sol | `true` | pro | `available` | 2026-11-19T21:11:53Z |
 | `pplx_gpt62_sol_think` | `openai/gpt-6.2-sol-thinking` | GPT-6.2 Sol Thinking | `true` | pro | `available` | 2026-11-19T21:11:59Z |
-| `pplx_gpt63_astra` | `openai/gpt-6.3-astra` | GPT-6.3 Astra | `true` | max | `unknown` | — |
-| `pplx_gpt63_astra_think` | `openai/gpt-6.3-astra-thinking` | GPT-6.3 Astra Thinking | `true` | max | `unknown` | — |
+| `pplx_gpt63_astra` | `openai/gpt-6.3-astra` | GPT-6.3 Astra | `true` | max | `available` | 2026-12-23T19:02:31Z |
+| `pplx_gpt63_astra_think` | `openai/gpt-6.3-astra-thinking` | GPT-6.3 Astra Thinking | `true` | max | `available` | 2026-12-23T19:02:31Z |
 | `pplx_gemini_neon` | `google/gemini-neon` | Gemini Neon | `true` | pro | `available` | 2026-11-19T21:12:06Z |
 | `pplx_gemini_neon_think` | `google/gemini-neon-thinking` | Gemini Neon Thinking | `true` | pro | `available` | 2026-11-19T21:12:12Z |
-| `pplx_gemini_helium` | `google/gemini-helium` | Gemini Helium | `true` | pro | `unknown` | — |
-| `pplx_gemini_helium_think` | `google/gemini-helium-thinking` | Gemini Helium Thinking | `true` | pro | `unknown` | — |
+| `pplx_gemini_helium` | `google/gemini-helium` | Gemini Helium | `true` | pro | `available` | 2026-12-23T19:02:46Z |
+| `pplx_gemini_helium_think` | `google/gemini-helium-thinking` | Gemini Helium Thinking | `true` | pro | `available` | 2026-12-23T19:02:54Z |
 | `pplx_claude_sonnet55` | `anthropic/claude-sonnet-5.5` | Claude Sonnet 5.5 | `true` | pro | `available` | 2026-11-19T21:12:18Z |
 | `pplx_claude_sonnet55_think` | `anthropic/claude-sonnet-5.5-thinking` | Claude Sonnet 5.5 Thinking | `true` | pro | `available` | 2026-11-19T21:12:25Z |
 | `pplx_claude_opus55` | `anthropic/claude-opus-5.5` | Claude Opus 5.5 | `true` | max | `available` | 2026-10-05T20:16:55.692021Z |

@@ -71,12 +71,12 @@ Frozen metadata entry describing a registered or custom Perplexity model.
 | `perplexity/deep-research` | `pplx_alpha` | perplexity | `true` | pro | `available` | 2026-11-19T21:11:46Z |
 | `openai/gpt-6.2-sol` | `gpt6_2_sol` | openai | `true` | pro | `available` | 2026-11-19T21:11:53Z |
 | `openai/gpt-6.2-sol-thinking` | `gpt6_2_sol_thinking` | openai | `true` | pro | `available` | 2026-11-19T21:11:59Z |
-| `openai/gpt-6.3-astra` | `gpt6_3_astra` | openai | `true` | max | `unknown` | — |
-| `openai/gpt-6.3-astra-thinking` | `gpt6_3_astra_thinking` | openai | `true` | max | `unknown` | — |
+| `openai/gpt-6.3-astra` | `gpt6_3_astra` | openai | `true` | max | `available` | 2026-12-23T19:02:31Z |
+| `openai/gpt-6.3-astra-thinking` | `gpt6_3_astra_thinking` | openai | `true` | max | `available` | 2026-12-23T19:02:31Z |
 | `google/gemini-neon` | `geminineon` | google | `true` | pro | `available` | 2026-11-19T21:12:06Z |
 | `google/gemini-neon-thinking` | `geminineonthinking` | google | `true` | pro | `available` | 2026-11-19T21:12:12Z |
-| `google/gemini-helium` | `geminihelium` | google | `true` | pro | `unknown` | — |
-| `google/gemini-helium-thinking` | `geminiheliumthinking` | google | `true` | pro | `unknown` | — |
+| `google/gemini-helium` | `geminihelium` | google | `true` | pro | `available` | 2026-12-23T19:02:46Z |
+| `google/gemini-helium-thinking` | `geminiheliumthinking` | google | `true` | pro | `available` | 2026-12-23T19:02:54Z |
 | `anthropic/claude-sonnet-5.5` | `claude55sonnet` | anthropic | `true` | pro | `available` | 2026-11-19T21:12:18Z |
 | `anthropic/claude-sonnet-5.5-thinking` | `claude55sonnetthinking` | anthropic | `true` | pro | `available` | 2026-11-19T21:12:25Z |
 | `anthropic/claude-opus-5.5` | `claude55opus` | anthropic | `true` | max | `available` | 2026-10-05T20:16:55.692021Z |

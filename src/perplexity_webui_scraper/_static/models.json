@@ -70,8 +70,8 @@
     "min_tier": "max",
     "mode": "copilot",
     "provider": "openai",
-    "status": "unknown",
-    "last_tested_at": null,
+    "status": "available",
+    "last_tested_at": "2026-12-23T19:02:31Z",
     "is_official": true
   },
   {
@@ -83,8 +83,8 @@
     "min_tier": "max",
     "mode": "copilot",
     "provider": "openai",
-    "status": "unknown",
-    "last_tested_at": null,
+    "status": "available",
+    "last_tested_at": "2026-12-23T19:02:31Z",
     "is_official": true
   },
   {
@@ -122,8 +122,8 @@
     "min_tier": "pro",
     "mode": "copilot",
     "provider": "google",
-    "status": "unknown",
-    "last_tested_at": null,
+    "status": "available",
+    "last_tested_at": "2026-12-23T19:02:46Z",
     "is_official": true
   },
   {
@@ -135,8 +135,8 @@
     "min_tier": "pro",
     "mode": "copilot",
     "provider": "google",
-    "status": "unknown",
-    "last_tested_at": null,
+    "status": "available",
+    "last_tested_at": "2026-12-23T19:02:54Z",
     "is_official": true
   },
   {
