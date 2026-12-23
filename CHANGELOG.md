@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0).
 
+## [2.1.1] - 2026-12-23
+
+### Added
+
+- Added official catalog entries and MCP tools for `openai/gpt-6.3-astra` (`pplx_gpt63_astra`), `openai/gpt-6.3-astra-thinking` (`pplx_gpt63_astra_think`), `google/gemini-helium` (`pplx_gemini_helium`), and `google/gemini-helium-thinking` (`pplx_gemini_helium_think`), all marked `available`.
+
+### Changed
+
+- Moved `openai/gpt-6.2-astra`, `openai/gpt-6.2-astra-thinking`, `google/gemini-4-hydrogen`, and `google/gemini-4-hydrogen-thinking` to historical catalog entries (`is_official: false`).
+- Updated Python lockfile dependencies (including `cyclopts`, `fastmcp`, `griffelib`, `mcp`, and `pygments`), `prettier` (`3.10.3`), and GitHub Actions (`astral-sh/setup-uv` `v10.4.2` and `github/codeql-action` `v4`).
+
 ## [2.1.0] - 2026-12-10
 
 ### Removed
