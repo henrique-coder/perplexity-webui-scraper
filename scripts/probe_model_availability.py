@@ -332,15 +332,15 @@ def _run(
 def main(
     workers: Annotated[
         int,
-        Option("--workers", min=1, max=8, help="Parallel requests, from 1 to 8."),
+        Option("--workers", ge=1, le=8, help="Parallel requests, from 1 to 8."),
     ] = 1,
     attempts: Annotated[
         int,
-        Option("--attempts", min=1, max=8, help="Maximum attempts per model, from 1 to 8."),
+        Option("--attempts", ge=1, le=8, help="Maximum attempts per model, from 1 to 8."),
     ] = 4,
     delay: Annotated[
         float,
-        Option("--delay", min=0.0, max=30.0, help="Seconds to wait between batches."),
+        Option("--delay", ge=0.0, le=30.0, help="Seconds to wait between batches."),
     ] = 1.0,
     output: Annotated[
         Path,
